@@ -196,7 +196,7 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 	if e.lc == nil {
 		return fmt.Errorf("local client unavailable")
 	}
-	w, err := e.lc.WatchIPNBus(ctx, ipn.NotifyInitialState|ipn.NotifyInitialNetMap|ipn.NotifyNoPrivateKeys)
+	w, err := e.lc.WatchIPNBus(ctx, ipn.NotifyInitialState|ipn.NotifyInitialStatus)
 	if err != nil {
 		return err
 	}
@@ -206,17 +206,25 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 		if err != nil {
 			return err
 		}
-		if n.NetMap != nil {
-			dns := projectDNS(&n.NetMap.DNS)
+		// The bus no longer carries the netmap: a new one arrives as
+		// SelfChange, and DNS has to be fetched separately.
+		netMapChanged := n.SelfChange != nil || (n.InitialStatus != nil && n.InitialStatus.Self != nil)
+		if netMapChanged {
 			var approved []netip.Prefix
-			if self := n.NetMap.SelfNode; self.Valid() {
-				approved = approvedRoutes(append(self.AllowedIPs().AsSlice(), self.PrimaryRoutes().AsSlice()...), self.Addresses().AsSlice())
+			if self := n.SelfChange; self != nil {
+				approved = approvedRoutes(append(slices.Clone(self.AllowedIPs), self.PrimaryRoutes...), self.Addresses)
+			} else {
+				approved = statusApprovedRoutes(n.InitialStatus.Self)
+			}
+			var dns domain.NetworkDNS
+			if cfg, err := e.lc.DNSConfig(ctx); err == nil {
+				dns = projectDNS(cfg)
 			}
 			e.mu.Lock()
 			e.dns, e.approved = dns, approved
 			e.mu.Unlock()
 		}
-		ev := EngineNotify{LoginFinished: n.LoginFinished != nil, NetMapChanged: n.NetMap != nil}
+		ev := EngineNotify{LoginFinished: n.LoginFinished != nil, NetMapChanged: netMapChanged}
 		if n.State != nil {
 			s := n.State.String()
 			ev.BackendState = &s

@@ -4,6 +4,10 @@ All notable changes to Flavor are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- The embedded Tailscale client is now v1.106.3 (was v1.90.9). Connections to devices that also run 1.106 or newer use its hybrid post-quantum (ML-KEM-768) WireGuard handshake; older devices keep the classic one. Headscale must be 0.29.8 or newer for this.
+
 ### Fixed
 
 - In the desktop app, when the window was shorter than the Overview page, the whole window scrolled instead of the page, cutting off the sidebar and the top of the page.

@@ -11,6 +11,7 @@ import (
 
 	netdv1 "git.lunarlabs.dev/flavor/flavor/gen/go/flavor/netd/v1"
 	"github.com/tailscale/go-winio"
+	"github.com/tailscale/wireguard-go/tun"
 )
 
 type (
@@ -86,17 +87,20 @@ func relay(ln net.Listener, dev Device, log *slog.Logger) {
 	}()
 	go func() {
 		defer c.Close()
-		bufs, sizes := [][]byte{make([]byte, 2+maxFrame)}, []int{0}
+		packets := make([]tun.ReadPacket, dev.BatchSize())
+		slab := make([]byte, len(packets)*(maxFrame+tun.ReadPacketSpacing)+tun.ReadPacketSpacing)
+		frame := make([]byte, 2+maxFrame)
 		for {
-			n, err := dev.Read(bufs, sizes, 2)
+			// Entries up to n are valid even when err is set.
+			n, err := dev.Read(slab, packets)
+			for _, p := range packets[:n] {
+				binary.BigEndian.PutUint16(frame, uint16(p.Size))
+				copy(frame[2:], slab[p.Offset:p.Offset+p.Size])
+				if _, werr := c.Write(frame[:2+p.Size]); werr != nil {
+					return
+				}
+			}
 			if err != nil {
-				return
-			}
-			if n == 0 {
-				continue
-			}
-			binary.BigEndian.PutUint16(bufs[0], uint16(sizes[0]))
-			if _, err := c.Write(bufs[0][:2+sizes[0]]); err != nil {
 				return
 			}
 		}

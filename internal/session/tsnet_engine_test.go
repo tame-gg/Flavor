@@ -2,16 +2,19 @@ package session
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log/slog"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"git.lunarlabs.dev/flavor/flavor/internal/domain"
 	"git.lunarlabs.dev/flavor/flavor/internal/logging"
 	"git.lunarlabs.dev/flavor/flavor/internal/provider"
 	"tailscale.com/envknob"
+	"tailscale.com/tailcfg"
 )
 
 func tsnetCfg(t *testing.T) provider.ResolvedSessionConfig {
@@ -128,5 +131,32 @@ func TestTsnetLogAdapterFormatsAndRedacts(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q in %s", want, out)
 		}
+	}
+}
+
+func TestFetchDNSConfigRetriesAndReportsFailure(t *testing.T) {
+	old := dnsRetryDelays
+	dnsRetryDelays = []time.Duration{0, 0}
+	t.Cleanup(func() { dnsRetryDelays = old })
+	boom := errors.New("localapi unavailable")
+
+	calls := 0
+	cfg, err := fetchDNSConfig(context.Background(), func(context.Context) (*tailcfg.DNSConfig, error) {
+		calls++
+		if calls < 3 {
+			return nil, boom
+		}
+		return &tailcfg.DNSConfig{Domains: []string{"example.internal"}}, nil
+	})
+	if err != nil || cfg == nil || calls != 3 {
+		t.Fatalf("got cfg=%v err=%v after %d calls, want success on the third read", cfg, err, calls)
+	}
+
+	calls = 0
+	if _, err := fetchDNSConfig(context.Background(), func(context.Context) (*tailcfg.DNSConfig, error) {
+		calls++
+		return nil, boom
+	}); !errors.Is(err, boom) || calls != 3 {
+		t.Fatalf("got err=%v after %d calls, want the read error after 3 calls", err, calls)
 	}
 }

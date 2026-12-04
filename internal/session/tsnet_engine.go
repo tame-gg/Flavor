@@ -25,6 +25,7 @@ import (
 type tsnetEngine struct {
 	srv *tsnet.Server
 	lc  *local.Client
+	log *slog.Logger
 
 	mu         sync.Mutex
 	dns        domain.NetworkDNS
@@ -50,7 +51,7 @@ func newTsnetEngine(cfg provider.ResolvedSessionConfig, authKey string, log *slo
 	if cfg.ControlURL != "" {
 		srv.ControlURL = cfg.ControlURL
 	}
-	e := &tsnetEngine{srv: srv}
+	e := &tsnetEngine{srv: srv, log: log.With("network_id", cfg.NetworkID, "provider", cfg.Provider)}
 	srv.RegisterFallbackTCPHandler(e.forward)
 	return e, nil
 }
@@ -216,13 +217,16 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 			} else {
 				approved = statusApprovedRoutes(n.InitialStatus.Self)
 			}
-			var dns domain.NetworkDNS
-			if cfg, err := e.lc.DNSConfig(ctx); err == nil {
-				dns = projectDNS(cfg)
-			}
+			cfg, err := fetchDNSConfig(ctx, e.lc.DNSConfig)
 			e.mu.Lock()
-			e.dns, e.approved = dns, approved
+			e.approved = approved
+			if err == nil {
+				e.dns = projectDNS(cfg)
+			}
 			e.mu.Unlock()
+			if err != nil && ctx.Err() == nil {
+				e.log.Warn("dns config refresh failed, keeping the previous settings", "err", err.Error())
+			}
 		}
 		ev := EngineNotify{LoginFinished: n.LoginFinished != nil, NetMapChanged: netMapChanged}
 		if n.State != nil {
@@ -235,4 +239,25 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 		}
 		emit(ev)
 	}
+}
+
+// dnsRetryDelays are the waits between DNS config reads after a failure.
+var dnsRetryDelays = []time.Duration{250 * time.Millisecond, time.Second}
+
+// fetchDNSConfig reads the DNS config, retrying a failed read. The caller
+// keeps its previous settings when every attempt fails.
+func fetchDNSConfig(ctx context.Context, read func(context.Context) (*tailcfg.DNSConfig, error)) (*tailcfg.DNSConfig, error) {
+	cfg, err := read(ctx)
+	for _, d := range dnsRetryDelays {
+		if err == nil {
+			return cfg, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(d):
+		}
+		cfg, err = read(ctx)
+	}
+	return cfg, err
 }

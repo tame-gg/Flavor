@@ -85,7 +85,7 @@ func Start(ctx context.Context, dev io.ReadWriteCloser, alloc *synthetic.Allocat
 		}
 	}
 	s.SetTransportProtocolHandler(tcp.ProtocolNumber, tcp.NewForwarder(s, 0, maxInFlight, p.tcp).HandlePacket)
-	s.SetTransportProtocolHandler(udp.ProtocolNumber, udp.NewForwarder(s, p.udp).HandlePacket)
+	s.SetTransportProtocolHandler(udp.ProtocolNumber, udp.NewForwarder(s, func(r *udp.ForwarderRequest) bool { p.udp(r); return true }).HandlePacket)
 	p.wg.Add(2)
 	go p.inbound()
 	go p.outbound()

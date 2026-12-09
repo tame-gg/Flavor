@@ -119,6 +119,22 @@ func routes(p *ipnstate.PeerStatus) []netip.Prefix {
 	return out
 }
 
+// statusApprovedRoutes is approvedRoutes for a node seen through ipnstate.
+func statusApprovedRoutes(self *ipnstate.PeerStatus) []netip.Prefix {
+	var allowed []netip.Prefix
+	if self.AllowedIPs != nil {
+		allowed = append(allowed, self.AllowedIPs.AsSlice()...)
+	}
+	if self.PrimaryRoutes != nil {
+		allowed = append(allowed, self.PrimaryRoutes.AsSlice()...)
+	}
+	addrs := make([]netip.Prefix, 0, len(self.TailscaleIPs))
+	for _, a := range self.TailscaleIPs {
+		addrs = append(addrs, netip.PrefixFrom(a, a.BitLen()))
+	}
+	return approvedRoutes(allowed, addrs)
+}
+
 func approvedRoutes(allowed []netip.Prefix, addrs []netip.Prefix) []netip.Prefix {
 	var out []netip.Prefix
 	for _, r := range allowed {

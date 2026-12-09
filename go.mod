@@ -9,16 +9,16 @@ require (
 	github.com/jsimonetti/rtnetlink v1.4.2
 	github.com/oklog/ulid/v2 v2.1.0
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
-	github.com/tailscale/wireguard-go v0.0.0-20261121000637-a8c4fbf26d6c
+	github.com/tailscale/wireguard-go v0.0.0-20261204003109-5d2f71d36889
 	github.com/zalando/go-keyring v0.2.6
-	golang.org/x/net v0.62.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/net v0.63.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/time v0.16.0
 	golang.zx2c4.com/wireguard/windows v1.0.1
 	google.golang.org/protobuf v1.36.12
 	gvisor.dev/gvisor v0.0.0-20261117040555-0303b2605d5e
 	modernc.org/sqlite v1.34.5
-	tailscale.com v1.106.3
+	tailscale.com v1.106.4
 )
 
 require (

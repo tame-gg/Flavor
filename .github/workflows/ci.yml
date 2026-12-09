@@ -35,7 +35,6 @@ jobs:
           ./scripts/go.sh vet ./...
           ./scripts/go.sh test ./...
 
-  # macOS and Windows ARM bill 10x and 2x, so they only run on v* tags and manual runs.
   go-macos:
     if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     strategy:

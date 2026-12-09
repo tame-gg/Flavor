@@ -30,7 +30,6 @@ for bin in flavord flavorctl flavor-netd; do
 done
 cp "$stage/bin/wintun.dll" desktop/src-tauri/binaries/wintun.dll
 
-# UPDATER=1 also signs the installer for the Tauri updater, using TAURI_SIGNING_PRIVATE_KEY.
 updater=false
 [ "${UPDATER:-0}" = 1 ] && updater=true
 channel="$(./scripts/updater-channel.sh "$version")"

@@ -207,8 +207,6 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 		if err != nil {
 			return err
 		}
-		// The bus no longer carries the netmap: a new one arrives as
-		// SelfChange, and DNS has to be fetched separately.
 		netMapChanged := n.SelfChange != nil || (n.InitialStatus != nil && n.InitialStatus.Self != nil)
 		if netMapChanged {
 			var approved []netip.Prefix
@@ -241,11 +239,8 @@ func (e *tsnetEngine) Watch(ctx context.Context, emit func(EngineNotify)) error 
 	}
 }
 
-// dnsRetryDelays are the waits between DNS config reads after a failure.
 var dnsRetryDelays = []time.Duration{250 * time.Millisecond, time.Second}
 
-// fetchDNSConfig reads the DNS config, retrying a failed read. The caller
-// keeps its previous settings when every attempt fails.
 func fetchDNSConfig(ctx context.Context, read func(context.Context) (*tailcfg.DNSConfig, error)) (*tailcfg.DNSConfig, error) {
 	cfg, err := read(ctx)
 	for _, d := range dnsRetryDelays {

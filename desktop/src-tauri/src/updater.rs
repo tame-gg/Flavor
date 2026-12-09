@@ -11,7 +11,6 @@ use crate::commands::{Daemon, Result, UiError};
 pub const CHANNEL: &str = "flavor://update";
 const EVERY: Duration = Duration::from_secs(6 * 3600);
 
-/// The newest update found by the background check, waiting for the user to accept it.
 #[derive(Default)]
 pub struct Pending(Mutex<Option<Update>>);
 
@@ -94,9 +93,6 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
     Ok(())
 }
 
-/// Checks on launch and every six hours after, in release builds on macOS and Windows only.
-/// A dev build is always older than what the CDN serves, and Linux installs come from the
-/// tarball or a package manager, which also update flavord and its system files.
 pub fn spawn(app: AppHandle) {
     if cfg!(debug_assertions) || cfg!(target_os = "linux") {
         return;

@@ -413,8 +413,6 @@ func TestICMPEchoIsNeverAnsweredOnBehalfOfARemoteDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer bare.Close()
-	// gVisor no longer answers echoes sent to an address it only accepts
-	// through promiscuous mode, so the control stack owns both targets.
 	for _, dst := range []netip.Addr{a.V4, a.V6} {
 		if err := bare.AddProtocolAddress(nicID, tcpip.ProtocolAddress{Protocol: protocolOf(dst), AddressWithPrefix: tcpip.AddrFromSlice(dst.AsSlice()).WithPrefix()}, stack.AddressProperties{}); err != nil {
 			t.Fatal(err)

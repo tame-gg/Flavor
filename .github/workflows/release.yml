@@ -38,7 +38,6 @@ jobs:
             case "$GITHUB_REF_NAME" in *-test*) channel=flavor-desktop-test ;; esac
           fi
           echo "updater_channel=$channel" >> "$GITHUB_OUTPUT"
-      # A release signed against a placeholder pubkey could never be verified by the desktop app.
       - name: updater pubkey
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -135,7 +134,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      # Release tags sign the updater bundle; other builds skip it so they don't need the key.
       - name: build
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -183,7 +181,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      # Release tags sign the installer for the updater; other builds skip it so they don't need the key.
       - name: build
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -224,7 +221,6 @@ jobs:
           pattern: tarball-*
           merge-multiple: true
           path: dist
-      # The signed macOS and Windows bundles (each with a .sig) become latest.json; cdn-publish.yml uploads them once the release is published.
       - if: startsWith(github.ref, 'refs/tags/v')
         name: updater manifest
         run: ./scripts/latest-json.sh "$VERSION" dist
@@ -233,7 +229,6 @@ jobs:
         run: |
           syft scan dir:. --exclude './dist/**' --source-name flavor --source-version "$VERSION" -o "spdx-json=dist/flavor-$VERSION-source.spdx.json"
           for t in dist/*.tar.gz; do
-            # The updater's Flavor.app is the one in the darwin tarball.
             case "$t" in *.app.tar.gz) continue ;; esac
             d="$(mktemp -d)"
             tar -xzf "$t" -C "$d"
@@ -268,7 +263,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # -rc/-beta/-alpha/-test tags are prereleases, which cdn-publish.yml skips.
           prerelease=()
           case "$GITHUB_REF_NAME" in *-rc*|*-beta*|*-alpha*|*-test*) prerelease=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft "${prerelease[@]}" \

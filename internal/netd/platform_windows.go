@@ -91,7 +91,6 @@ func relay(ln net.Listener, dev Device, log *slog.Logger) {
 		slab := make([]byte, len(packets)*(maxFrame+tun.ReadPacketSpacing)+tun.ReadPacketSpacing)
 		frame := make([]byte, 2+maxFrame)
 		for {
-			// Entries up to n are valid even when err is set.
 			n, err := dev.Read(slab, packets)
 			for _, p := range packets[:n] {
 				binary.BigEndian.PutUint16(frame, uint16(p.Size))

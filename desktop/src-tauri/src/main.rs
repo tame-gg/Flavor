@@ -4,22 +4,27 @@ mod commands;
 mod events;
 mod settings;
 mod tray;
+#[cfg(not(feature = "mac-app-store"))]
 mod updater;
 
 use tauri::{Manager, WindowEvent};
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show_main(app)))
-        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_opener::init());
+    #[cfg(not(feature = "mac-app-store"))]
+    let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(commands::Daemon::new(flavor_ipc::default_socket_path()))
+        .manage(updater::Pending::default())
+        .manage(updater::Wake::default());
+    builder
+        .manage(commands::Daemon::new())
         .manage(events::Watcher::default())
         .manage(settings::Store::open(settings::default_path()))
-        .manage(updater::Pending::default())
-        .manage(updater::Wake::default())
         .setup(|app| {
             tray::install(app)?;
+            #[cfg(not(feature = "mac-app-store"))]
             updater::spawn(app.handle().clone());
             if !std::env::args().any(|a| a == "--hidden") {
                 tray::show_main(app.handle());
@@ -69,7 +74,9 @@ fn main() {
             commands::app_version,
             events::watch_events,
             tray::set_tray_summary,
+            #[cfg(not(feature = "mac-app-store"))]
             updater::update_pending,
+            #[cfg(not(feature = "mac-app-store"))]
             updater::update_install,
         ])
         .build(tauri::generate_context!())

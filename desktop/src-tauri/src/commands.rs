@@ -5,7 +5,7 @@ use buffa::Enumeration;
 use flavor_ipc::proto::*;
 use flavor_ipc::{ConnectError, IpcError, FlavorIpcClient};
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::settings::{self, Settings};
@@ -13,11 +13,43 @@ use crate::settings::{self, Settings};
 pub struct Daemon {
     socket: Option<PathBuf>,
     client: OnceLock<FlavorIpcClient>,
+    #[cfg(feature = "mac-app-store")]
+    child: std::sync::Mutex<Option<std::process::Child>>,
 }
 
 impl Daemon {
-    pub fn new(socket: Option<PathBuf>) -> Self {
-        Self { socket, client: OnceLock::new() }
+    pub fn new() -> Self {
+        #[cfg(not(feature = "mac-app-store"))]
+        let socket = flavor_ipc::default_socket_path();
+        #[cfg(feature = "mac-app-store")]
+        let socket = std::env::var_os("HOME").map(|p| flavor_ipc::socket_path_in(&PathBuf::from(p)));
+        Self {
+            socket,
+            client: OnceLock::new(),
+            #[cfg(feature = "mac-app-store")]
+            child: std::sync::Mutex::new(None),
+        }
+    }
+
+    #[cfg(feature = "mac-app-store")]
+    fn start_embedded(&self) -> std::io::Result<()> {
+        let mut child = self.child.lock().unwrap();
+        if let Some(process) = child.as_mut() {
+            if process.try_wait()?.is_none() {
+                return Ok(());
+            }
+        }
+        let home = std::env::var_os("HOME").ok_or(std::io::ErrorKind::NotFound)?;
+        let executable = std::env::current_exe()?.with_file_name("flavord");
+        *child = Some(std::process::Command::new(executable)
+            .env("FLAVOR_EMBEDDED", "1")
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("XDG_CONFIG_HOME")
+            .arg("-runtime-dir")
+            .arg(home)
+            .stdin(std::process::Stdio::piped())
+            .spawn()?);
+        Ok(())
     }
 
     pub fn client(&self) -> Result<&FlavorIpcClient> {
@@ -67,6 +99,8 @@ pub type Result<T> = std::result::Result<T, UiError>;
 
 #[tauri::command]
 pub async fn get_snapshot(daemon: State<'_, Daemon>) -> Result<GetStateSnapshotResponse> {
+    #[cfg(feature = "mac-app-store")]
+    daemon.start_embedded().map_err(|_| UiError::invalid("Could not start the bundled Flavor daemon."))?;
     Ok(daemon.client()?.daemon.get_state_snapshot(Default::default()).await?.into_owned())
 }
 
@@ -391,22 +425,21 @@ pub fn get_settings(store: State<'_, settings::Store>) -> settings::Loaded {
 }
 
 #[tauri::command]
-pub fn set_settings(
-    store: State<'_, settings::Store>,
-    wake: State<'_, crate::updater::Wake>,
-    settings: Settings,
-) -> Result<settings::Loaded> {
+pub fn set_settings(app: AppHandle, settings: Settings) -> Result<settings::Loaded> {
+    let store = app.state::<settings::Store>();
+    #[cfg(not(feature = "mac-app-store"))]
     let was_on = store.get().settings.update_checks;
     let loaded = store.set(settings).map_err(|_| UiError::invalid("Settings could not be saved."))?;
+    #[cfg(not(feature = "mac-app-store"))]
     if !was_on && loaded.settings.update_checks {
-        wake.notify();
+        app.state::<crate::updater::Wake>().notify();
     }
     Ok(loaded)
 }
 
 #[tauri::command]
-pub fn app_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+pub fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
 }
 
 #[cfg(test)]

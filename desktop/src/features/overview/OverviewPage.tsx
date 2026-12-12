@@ -3,7 +3,7 @@ import { Bell, BriefcaseBusiness, ChevronRight, CircleAlert, Loader2, Monitor, P
 import { useAction } from "../../app/useAction";
 import { toast } from "sonner";
 import { Capability, NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
-import { ConflictSeverity } from "@gen/flavor/v1/conflicts_pb";
+import { counts } from "../conflicts/describe";
 import type { Network } from "@gen/flavor/v1/network_pb";
 import { Globe } from "@/ui/Globe";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
@@ -42,10 +42,7 @@ export function OverviewPage({ onWorkspaces, onNetworks, onDevices, onOpenNetwor
     let cancelled = false;
     const t = setTimeout(() => {
       listConflicts()
-        .then(
-          (r) =>
-            !cancelled && setAmbiguous(r.conflicts.filter((c) => c.severity === ConflictSeverity.AMBIGUOUS).length),
-        )
+        .then((r) => !cancelled && setAmbiguous(counts(r.conflicts).ambiguous))
         .catch(() => {});
     }, 250);
     return () => {

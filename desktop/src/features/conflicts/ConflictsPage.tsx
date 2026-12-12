@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowRight,
   Check,
+  ChevronDown,
   CircleAlert,
   CircleCheck,
   Copy,
-  Ellipsis,
+  Grid2X2,
   Info,
   LoaderCircle,
-  Monitor,
-  Network as NetworkIcon,
+  Pin,
   Route,
   TriangleAlert,
   X,
 } from "lucide-react";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
   ConflictType,
@@ -27,10 +27,12 @@ import { useCanMutate, useDaemon } from "../../app/sync/useDaemon";
 import { cn } from "@/lib/cn";
 import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
-import { Badge } from "@/ui/badge";
+import { NetworkMark } from "../networks/NetworkMark";
+import { ToneBadge } from "../networks/StateBadge";
+import { providerName } from "../networks/format";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Skeleton } from "@/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
@@ -41,12 +43,12 @@ import {
   filterConflicts,
   groupByKind,
   kindLabel,
+  networkCount,
   typeLabel,
-  type Kind,
   type SeverityFilter,
   type TypeFilter,
 } from "./describe";
-import { heat, overlapMatrix, shares, type Overlap } from "./overlap";
+import { heat, overlapMatrix, shares } from "./overlap";
 
 type Props = {
   onInspect: (destination: string) => void;
@@ -59,21 +61,7 @@ type Pair = [string, string];
 
 type Pending = { id: string; networkId: string; sent: boolean };
 
-const kindTone: Record<Kind, string> = {
-  ambiguous: "border-warning/40 bg-warning/10 [&>svg]:text-warning",
-  expected: "text-muted-foreground",
-  resolved: "border-success/40 bg-success/10 [&>svg]:text-success",
-};
-
-const kindIcon: Record<Kind, typeof Check> = {
-  ambiguous: TriangleAlert,
-  expected: Info,
-  resolved: Check,
-};
-
 const heatTone = ["", "bg-primary/10 text-primary", "bg-primary/20 text-primary", "bg-blue-600 text-white"];
-
-const memberCols = "@2xl:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.25fr)_8rem]";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -95,6 +83,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
   const [attempt, setAttempt] = useState(0);
   const [severity, setSeverity] = useState<SeverityFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
+  const [comparing, setComparing] = useState(false);
   const [pair, setPair] = useState<Pair | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -133,7 +122,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
     if (!id || pending) return;
     refocus.current = null;
     if (!document.activeElement || document.activeElement === document.body) {
-      document.getElementById(`conflict-${id}`)?.focus();
+      (document.getElementById(`conflict-${id}`) ?? heading.current)?.focus();
     }
   }, [pending]);
 
@@ -158,9 +147,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
   const all = data?.conflicts ?? [];
   const n = counts(all);
   const base = filterConflicts(all, severity, type);
-  const matrix = overlapMatrix(base);
-  const shown = base.filter((c) => !pair || shares(c, pair[0], pair[1]));
-  const filtered = severity !== "all" || type !== "all" || pair !== null;
+  const shown = pair ? base.filter((c) => shares(c, pair[0], pair[1])) : base;
   const clearFilters = () => {
     setSeverity("all");
     setType("all");
@@ -175,22 +162,47 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header className="flex items-start justify-between gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 ref={heading} tabIndex={-1} className="outline-none">
             Conflicts
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Addresses and names that exist more than once across your connected networks.
-          </p>
+          <p className="text-sm text-muted-foreground">Review shared addresses, names and subnet routes.</p>
         </div>
-        {loading && data && (
-          <span role="status" className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-            Updating
-          </span>
-        )}
+        <div className="flex items-center gap-3">
+          {loading && data && (
+            <span role="status" className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              Updating
+            </span>
+          )}
+          {all.length > 0 && networks.size > 1 && (
+            <Popover open={comparing} onOpenChange={setComparing}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="bg-card">
+                  <Grid2X2 />
+                  Compare networks
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                aria-label="Compare networks"
+                className="max-h-(--radix-popover-content-available-height) w-fit max-w-[min(40rem,90vw)] overflow-auto rounded-xl"
+              >
+                <OverlapMatrix
+                  conflicts={base}
+                  pair={pair}
+                  colorOf={colorOf}
+                  onPair={(value) => {
+                    setPair(value);
+                    setComparing(false);
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
       </header>
 
       {error && (
@@ -232,20 +244,20 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
         </Card>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <ToggleGroup
               type="single"
               spacing={1}
-              className="rounded-xl border bg-card p-1"
+              className="flex-wrap rounded-lg border bg-card p-1"
               size="sm"
               value={severity}
               onValueChange={(v) => v && setSeverity(v as SeverityFilter)}
               aria-label="Filter by kind"
             >
               {severityOptions.map(([value, label, count]) => (
-                <ToggleGroupItem key={value} value={value} className="gap-2 px-3">
+                <ToggleGroupItem key={value} value={value} aria-label={`${label} ${count}`} className="gap-2 px-3">
                   {label}
-                  <span className="font-mono text-xs text-muted-foreground">{count}</span>
+                  <span className="text-xs tabular-nums opacity-80">{count}</span>
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -253,7 +265,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
               value={String(type)}
               onValueChange={(v) => setType(v === "all" ? "all" : (Number(v) as ConflictType))}
             >
-              <SelectTrigger size="sm" aria-label="Conflict type" className="w-36">
+              <SelectTrigger size="sm" aria-label="Conflict type" className="w-40 bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper" align="start">
@@ -264,71 +276,55 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
                 <SelectItem value={String(ConflictType.SUBNET_OVERLAP)}>Subnet routes</SelectItem>
               </SelectContent>
             </Select>
-            {pair && (
-              <Button size="sm" variant="secondary" onClick={() => setPair(null)}>
-                <span className="sr-only">Clear filter:</span>
-                <Swatch color={colorOf(pair[0])} />
-                {nameOf(pair[0])}
-                {pair[0] !== pair[1] && (
-                  <>
-                    <span className="text-muted-foreground">and</span>
-                    <Swatch color={colorOf(pair[1])} />
-                    {nameOf(pair[1])}
-                  </>
-                )}
-                <X className="text-muted-foreground" aria-hidden="true" />
-              </Button>
-            )}
           </div>
-
-          <div className={cn("grid items-start gap-6", matrix.networks.length > 1 && "@4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
-            {matrix.networks.length > 1 && (
-              <OverlapMatrix matrix={matrix} pair={pair} onPair={setPair} colorOf={colorOf} />
-            )}
-
-            <div className="flex min-w-0 flex-col gap-5">
-              {shown.length === 0 ? (
-                <Card className="items-center gap-3 py-10 text-center">
-                  <p className="text-sm text-muted-foreground">No conflicts match these filters.</p>
-                  {filtered && (
-                    <Button size="sm" variant="outline" onClick={clearFilters}>
-                      Clear filters
-                    </Button>
-                  )}
-                </Card>
-              ) : (
-                groupByKind(shown).map(([kind, list]) => (
-                  <section key={kind} aria-labelledby={`conflicts-${kind}`} className="flex flex-col gap-2">
-                    <h2 id={`conflicts-${kind}`} className="flex items-baseline gap-2 text-base font-semibold tracking-tight">
-                      {kindLabel[kind]}
-                      <span className="font-mono text-xs">{list.length}</span>
-                    </h2>
-                    <ul className="flex flex-col gap-3">
-                      {list.map((c, i) => (
-                        <motion.li
-                          key={c.id}
-                          initial={{ opacity: 0, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: Math.min(i, 6) * 0.04, duration: 0.18 }}
-                        >
-                          <ConflictCard
-                            conflict={c}
-                            colorOf={colorOf}
-                            onInspect={onInspect}
-                            onOpenNetwork={onOpenNetwork}
-                            onShowDevice={onShowDevice}
-                            canPrefer={canPrefer}
-                            pending={pending}
-                            onPrefer={prefer}
-                          />
-                        </motion.li>
-                      ))}
-                    </ul>
-                  </section>
-                ))
+          {pair && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="max-w-full self-start bg-accent text-primary"
+              onClick={() => setPair(null)}
+            >
+              <span className="sr-only">Clear filter:</span>
+              <Swatch color={colorOf(pair[0])} />
+              <span className="truncate">{nameOf(pair[0])}</span>
+              {pair[0] !== pair[1] && (
+                <>
+                  <span className="text-muted-foreground">and</span>
+                  <Swatch color={colorOf(pair[1])} />
+                  <span className="truncate">{nameOf(pair[1])}</span>
+                </>
               )}
-            </div>
-          </div>
+              <X className="text-muted-foreground" aria-hidden="true" />
+            </Button>
+          )}
+          {shown.length === 0 ? (
+            <Card className="items-center gap-3 py-10 text-center">
+              <p className="text-sm text-muted-foreground">No conflicts match these filters.</p>
+              <Button size="sm" variant="outline" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </Card>
+          ) : (
+            <ul className="flex flex-col gap-3" aria-label="Conflicts">
+              {groupByKind(shown)
+                .flatMap(([, list]) => list)
+                .map((c, i) => (
+                  <li key={c.id}>
+                    <ConflictCard
+                      conflict={c}
+                      defaultOpen={i === 0}
+                      colors={colors}
+                      onInspect={onInspect}
+                      onOpenNetwork={onOpenNetwork}
+                      onShowDevice={onShowDevice}
+                      canPrefer={canPrefer}
+                      pending={pending}
+                      onPrefer={prefer}
+                    />
+                  </li>
+                ))}
+            </ul>
+          )}
         </>
       )}
 
@@ -343,17 +339,19 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
 }
 
 function OverlapMatrix({
-  matrix,
+  conflicts,
   pair,
   onPair,
   colorOf,
 }: {
-  matrix: Overlap;
+  conflicts: Conflict[];
   pair: Pair | null;
   onPair: (pair: Pair | null) => void;
   colorOf: (id: string) => string;
 }) {
+  const matrix = overlapMatrix(conflicts);
   const nets = matrix.networks;
+  if (!nets.length) return <p className="text-sm text-muted-foreground">No overlaps for these filters.</p>;
   return (
     <section aria-labelledby="overlap-heading" className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
@@ -361,82 +359,80 @@ function OverlapMatrix({
           Overlap between networks
         </h2>
         <p id="overlap-hint" className="text-xs text-muted-foreground">
-          Select a number to filter. The diagonal counts conflicts inside one network.
+          Select a count to filter. The diagonal shows overlaps within a network.
         </p>
       </div>
-      <Card className="max-w-full p-3">
-        <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-1 text-xs" aria-describedby="overlap-hint">
-            <thead>
-              <tr>
-                <td />
-                {nets.map((b) => (
-                  <th key={b.id} scope="col" className="px-1 pb-1 text-left font-medium">
-                    <span className="flex max-w-24 items-center gap-1.5" title={b.name}>
-                      <Swatch color={colorOf(b.id)} />
-                      <span className="truncate">{b.name}</span>
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {nets.map((a, i) => (
-                <tr key={a.id}>
-                  <th scope="row" className="pr-3 text-left font-medium">
-                    <span className="flex max-w-32 items-center gap-1.5" title={a.name}>
-                      <Swatch color={colorOf(a.id)} />
-                      <span className="truncate">{a.name}</span>
-                    </span>
-                  </th>
-                  {nets.map((b, j) => {
-                    if (j > i) return <td key={b.id} />;
-                    const count = matrix.counts[i][j];
-                    const selected =
-                      pair !== null &&
-                      ((pair[0] === a.id && pair[1] === b.id) || (pair[0] === b.id && pair[1] === a.id));
-                    const label =
-                      i === j
-                        ? `${plural(count, "conflict")} inside ${a.name}`
-                        : `${plural(count, "conflict")} shared by ${a.name} and ${b.name}`;
-                    return (
-                      <td key={b.id} className="p-0">
-                        {count === 0 ? (
-                          <span className="flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-muted-foreground">
-                            0
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            aria-label={label}
-                            title={label}
-                            onClick={() => onPair(selected ? null : [a.id, b.id])}
-                            className={cn(
-                              "flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-sm font-medium transition-shadow hover:ring-1 hover:ring-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                              heatTone[heat(count, matrix.max)],
-                              selected && "ring-2 ring-foreground hover:ring-2 hover:ring-foreground",
-                            )}
-                          >
-                            {count}
-                          </button>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-1 text-xs" aria-describedby="overlap-hint">
+          <thead>
+            <tr>
+              <td />
+              {nets.map((b) => (
+                <th key={b.id} scope="col" className="px-1 pb-1 text-left font-medium">
+                  <span className="flex max-w-24 items-center gap-1.5" title={b.name}>
+                    <Swatch color={colorOf(b.id)} />
+                    <span className="truncate">{b.name}</span>
+                  </span>
+                </th>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+            </tr>
+          </thead>
+          <tbody>
+            {nets.map((a, i) => (
+              <tr key={a.id}>
+                <th scope="row" className="sticky left-0 bg-popover pr-3 text-left font-medium">
+                  <span className="flex max-w-32 items-center gap-1.5" title={a.name}>
+                    <Swatch color={colorOf(a.id)} />
+                    <span className="truncate">{a.name}</span>
+                  </span>
+                </th>
+                {nets.map((b, j) => {
+                  if (j > i) return <td key={b.id} />;
+                  const count = matrix.counts[i][j];
+                  const selected =
+                    pair !== null && ((pair[0] === a.id && pair[1] === b.id) || (pair[0] === b.id && pair[1] === a.id));
+                  const label =
+                    i === j
+                      ? `${plural(count, "conflict")} inside ${a.name}`
+                      : `${plural(count, "conflict")} shared by ${a.name} and ${b.name}`;
+                  return (
+                    <td key={b.id} className="p-0">
+                      {count === 0 ? (
+                        <span className="flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-muted-foreground">
+                          0
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          aria-label={label}
+                          title={label}
+                          onClick={() => onPair(selected ? null : [a.id, b.id])}
+                          className={cn(
+                            "flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-sm font-medium transition-shadow hover:ring-1 hover:ring-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                            heatTone[heat(count, matrix.max)],
+                            selected && "ring-2 ring-foreground hover:ring-2 hover:ring-foreground",
+                          )}
+                        >
+                          {count}
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
 
 function ConflictCard({
   conflict: c,
-  colorOf,
+  defaultOpen,
+  colors,
   onInspect,
   onOpenNetwork,
   onShowDevice,
@@ -445,80 +441,90 @@ function ConflictCard({
   onPrefer,
 }: {
   conflict: Conflict;
-  colorOf: (id: string) => string;
+  defaultOpen: boolean;
+  colors: Map<string, number>;
   pending: Pending | null;
   onPrefer: (c: Conflict, networkId: string, name: string) => void;
 } & Props) {
+  const [open, setOpen] = useState(defaultOpen);
   const kind = category(c);
-  const KindIcon = kindIcon[kind];
   const preferredName = c.members.find((m) => m.network?.id === c.preferredNetworkId)?.network?.displayName;
-  const spans = new Set(c.members.map((m) => m.network?.id)).size > 1;
+  const networks = networkCount(c);
   const subnet = c.type === ConflictType.SUBNET_OVERLAP;
   const target = subnet ? c.sampleAddress : c.value;
+  const allowPreference = canPrefer && networks > 1 && !subnet;
 
   return (
-    <Card className="@container gap-0 overflow-hidden py-0">
-      <div className="flex items-start gap-4 px-4 py-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3
-              id={`conflict-${c.id}`}
-              tabIndex={-1}
-              className="rounded-sm font-mono text-sm font-medium break-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {c.value}
-            </h3>
-            <span className="text-xs text-muted-foreground">{typeLabel[c.type]}</span>
-            <Badge variant="outline" className={kindTone[kind]}>
-              <KindIcon aria-hidden="true" />
-              {kindLabel[kind]}
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">{describe(c)}</p>
-          {preferredName && (
-            <p className="text-xs text-muted-foreground">
-              Flavor prefers {preferredName} for {c.value} in Flavor names (including system-wide names), forward, SOCKS
-              and explain. Kernel routes for raw tailnet addresses are unchanged.
-            </p>
-          )}
-        </div>
+    <Card className="@container gap-0 overflow-hidden p-0">
+      <div className="flex items-center gap-3 px-5 py-3 @3xl:py-4">
+        <h2 className="min-w-0 flex-1">
+          <button
+            id={`conflict-${c.id}`}
+            aria-expanded={open}
+            aria-label={`${c.value} ${kindLabel[kind]}, ${typeLabel[c.type]}, ${plural(networks, "network")}`}
+            className="flex w-full items-center gap-3 rounded-md text-left"
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronDown
+              className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")}
+            />
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-base font-semibold wrap-anywhere">{c.value}</span>
+                <ToneBadge tone={kind === "ambiguous" ? "warn" : kind === "resolved" ? "ok" : "neutral"}>
+                  {kind === "ambiguous" ? <TriangleAlert /> : kind === "resolved" ? <Check /> : <Info />}
+                  {kindLabel[kind]}
+                </ToneBadge>
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {typeLabel[c.type]} · {plural(networks, "network")} ·{" "}
+                {plural(c.members.length, subnet ? "route" : "device")}
+              </span>
+            </span>
+          </button>
+        </h2>
         {target && (
-          <Button size="sm" variant="outline" aria-label={`Inspect ${target}`} onClick={() => onInspect(target)}>
-            <Route aria-hidden="true" />
-            {subnet ? `Inspect ${target}` : "Inspect"}
+          <Button
+            size="sm"
+            variant="outline"
+            className="bg-card"
+            aria-label={`Inspect ${target}`}
+            onClick={() => onInspect(target)}
+          >
+            <Route />
+            Inspect{subnet && <span className="hidden font-mono @3xl:inline">{target}</span>}
           </Button>
         )}
       </div>
-      <div role="table" aria-label={`Devices sharing ${c.value}`}>
-        <div
-          role="row"
-          className={cn(
-            "grid gap-x-4 border-t border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground @max-2xl:sr-only",
-            memberCols,
-          )}
-        >
-          <span role="columnheader">Network</span>
-          <span role="columnheader">Device</span>
-          <span role="columnheader">{subnet ? "Route" : "Network-specific name"}</span>
-          <span role="columnheader" className="sr-only">
-            Actions
-          </span>
-        </div>
-        {c.members.map((m) => (
-          <MemberRow
-            key={`${m.device?.id?.networkId}:${m.device?.id?.nodeId}`}
-            conflict={c}
-            member={m}
-            subnet={subnet}
-            color={colorOf(m.network?.id ?? "")}
-            canPreferHere={canPrefer && spans && !subnet}
-            pending={pending}
-            onPrefer={(networkId, name) => onPrefer(c, networkId, name)}
-            onOpenNetwork={onOpenNetwork}
-            onShowDevice={onShowDevice}
-          />
-        ))}
-      </div>
+      {open && (
+        <>
+          <ul className="divide-y border-t px-5" aria-label={`Devices sharing ${c.value}`}>
+            {c.members.map((m) => (
+              <MemberRow
+                key={`${m.network?.id}:${m.device?.id?.nodeId}:${m.route}`}
+                conflict={c}
+                member={m}
+                index={colors.get(m.network?.id ?? "")}
+                canPrefer={allowPreference}
+                pending={pending}
+                onPrefer={(networkId, name) => onPrefer(c, networkId, name)}
+                onOpenNetwork={onOpenNetwork}
+                onShowDevice={onShowDevice}
+              />
+            ))}
+          </ul>
+          <div className="flex items-start gap-2 border-t bg-muted/50 px-5 py-3 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <p className="wrap-anywhere">
+              {preferredName
+                ? `Flavor prefers ${preferredName} for this destination. System routes stay unchanged.`
+                : kind === "ambiguous" && allowPreference
+                  ? "Choose which network Flavor should use for this destination. System routes stay unchanged."
+                  : describe(c)}
+            </p>
+          </div>
+        </>
+      )}
     </Card>
   );
 }
@@ -526,9 +532,8 @@ function ConflictCard({
 function MemberRow({
   conflict: c,
   member: m,
-  subnet,
-  color,
-  canPreferHere,
+  index,
+  canPrefer,
   pending,
   onPrefer,
   onOpenNetwork,
@@ -536,116 +541,91 @@ function MemberRow({
 }: {
   conflict: Conflict;
   member: ConflictMember;
-  subnet: boolean;
-  color: string;
-  canPreferHere: boolean;
+  index?: number;
   pending: Pending | null;
   onPrefer: (networkId: string, name: string) => void;
-  onOpenNetwork: (networkId: string) => void;
-  onShowDevice: (networkId: string, nodeId: string) => void;
-}) {
+} & Omit<Props, "onInspect">) {
   const canMutate = useCanMutate();
   const d = m.device;
   const net = m.network;
   if (!d || !net) return null;
   const name = d.hostname || d.dnsName;
   const preferred = net.id === c.preferredNetworkId;
+  const saving = pending?.id === c.id && pending.networkId === net.id;
+
   return (
-    <div
-      role="row"
-      className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3",
-        memberCols,
-      )}
-    >
-      <div role="cell" className="flex min-w-0 items-center gap-2">
-        <Swatch color={color} />
-        <span className="truncate text-sm font-medium">{net.displayName}</span>
-      </div>
-      <div role="cell" className="col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-start-auto @2xl:row-start-auto">
-        <span className="flex min-w-0 items-center gap-2 text-sm">
-          <span className="truncate">{name}</span>
-          {d.local && (
-            <Badge variant="outline" className="text-muted-foreground">
-              This device
-            </Badge>
-          )}
-        </span>
-        <span className="truncate font-mono text-xs text-muted-foreground" title={d.addresses.join(", ")}>
-          {d.addresses[0]}
-          {d.addresses.length > 1 ? ` +${d.addresses.length - 1}` : ""}
-        </span>
-      </div>
-      <div
-        role="cell"
-        className="col-start-1 row-start-3 flex min-w-0 items-center gap-1 @2xl:col-start-auto @2xl:row-start-auto"
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 @3xl:py-4 @xl:grid-cols-[minmax(0,2fr)_auto_minmax(0,3fr)_auto]">
+      <button
+        className="flex min-w-0 items-center gap-3 rounded-lg text-left hover:text-primary"
+        aria-label={`Open ${net.displayName}`}
+        onClick={() => onOpenNetwork(net.id)}
       >
-        <span className="mr-1 shrink-0 text-xs text-muted-foreground @2xl:hidden" aria-hidden="true">
-          {subnet ? "Route" : "Network-specific name"}
+        <NetworkMark index={index} />
+        <span className="min-w-0">
+          <span className="block truncate font-medium" title={net.displayName}>
+            {net.displayName}
+          </span>
+          <span className="block text-xs text-muted-foreground">{providerName(net.provider)}</span>
         </span>
-        {subnet ? (
-          <span className="truncate font-mono text-xs">{m.route}</span>
-        ) : m.uniqueName ? (
-          <>
-            <span className="truncate font-mono text-xs" title={m.uniqueName}>
+      </button>
+      <ArrowRight className="hidden size-4 text-muted-foreground @xl:block" />
+      <div className="col-start-1 row-start-2 flex min-w-0 flex-col gap-1 @xl:col-start-auto @xl:row-start-auto">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            className="truncate rounded-sm font-medium enabled:hover:text-primary"
+            disabled={!d.id?.nodeId}
+            title={name}
+            aria-label={d.id?.nodeId ? `Show ${name} in Devices` : name}
+            onClick={() => d.id && onShowDevice(net.id, d.id.nodeId)}
+          >
+            {name}
+          </button>
+          {d.local && <ToneBadge tone="neutral">This device</ToneBadge>}
+        </div>
+        {m.uniqueName && !m.route && (
+          <div className="flex items-center gap-1">
+            <span className="truncate font-mono text-xs text-muted-foreground" title={m.uniqueName}>
               {m.uniqueName}
             </span>
             <Button
               size="icon-xs"
               variant="ghost"
+              className="-my-1"
               aria-label={`Copy ${m.uniqueName}`}
               onClick={() => void copy(m.uniqueName)}
             >
-              <Copy aria-hidden="true" />
+              <Copy />
             </Button>
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground">None</span>
+          </div>
+        )}
+        {(m.route || d.addresses.some((ip) => ip !== c.value)) && (
+          <span className="truncate font-mono text-xs text-muted-foreground" title={m.route || d.addresses.join(", ")}>
+            {m.route || d.addresses.join(", ")}
+          </span>
         )}
       </div>
-      <div
-        role="cell"
-        className="col-start-2 row-span-3 row-start-1 flex items-center justify-end gap-1 @2xl:col-start-auto @2xl:row-span-1 @2xl:row-start-auto"
-      >
+      <div className="col-start-2 row-span-2 row-start-1 flex w-24 justify-end empty:hidden @xl:col-start-auto @xl:row-span-1 @xl:row-start-auto">
         {preferred ? (
-          <Badge variant="outline" className={kindTone.resolved}>
-            <Check aria-hidden="true" />
-            Preferred
-          </Badge>
+          <ToneBadge tone="ok">
+            <Check /> Preferred
+          </ToneBadge>
         ) : (
-          canPreferHere && (
+          canPrefer && (
             <Button
               size="sm"
               variant="outline"
+              className="bg-card"
               disabled={!canMutate || pending !== null}
+              aria-busy={saving}
               aria-label={`Prefer ${net.displayName} for ${c.value}`}
               onClick={() => onPrefer(net.id, net.displayName)}
             >
-              {pending?.id === c.id && pending.networkId === net.id && (
-                <LoaderCircle className="animate-spin" aria-hidden="true" />
-              )}
+              {saving ? <LoaderCircle className="animate-spin" /> : <Pin />}
               Prefer
             </Button>
           )
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label={`More actions for ${name} on ${net.displayName}`}>
-              <Ellipsis aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!d.id} onSelect={() => d.id && onShowDevice(net.id, d.id.nodeId)}>
-              <Monitor aria-hidden="true" />
-              Show {name} in Devices
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onOpenNetwork(net.id)}>
-              <NetworkIcon aria-hidden="true" />
-              Open {net.displayName}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
-    </div>
+    </li>
   );
 }

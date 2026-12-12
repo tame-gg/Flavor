@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { motion } from "motion/react";
-import { NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
 import type { Network } from "@gen/flavor/v1/network_pb";
 import { useCanMutate, useDaemon } from "../../app/sync/useDaemon";
 import { cn } from "@/lib/cn";
@@ -9,9 +8,10 @@ import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
 import { AddNetworkDialog } from "./AddNetworkDialog";
+import { NetworkMark } from "./NetworkMark";
 import { NetworkDetail } from "./NetworkDetail";
 import { RemoveNetworkDialog } from "./RemoveNetworkDialog";
-import { isLive, networkSource } from "./format";
+import { isLive, providerName } from "./format";
 import { StateBadge } from "./StateBadge";
 
 type Props = {
@@ -47,13 +47,11 @@ export function NetworksPage({ selectedId, onSelect, onShowDevices, addOpen, set
   if (noticed && isLive(noticed.state)) setNotice(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-5">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Networks</h1>
-          <p className="text-sm text-muted-foreground">
-            Each network runs its own isolated session with its own device identity.
-          </p>
+          <h1>Networks</h1>
+          <p className="text-sm text-muted-foreground">Manage connections, routes and DNS for each network.</p>
         </div>
         <Button disabled={!canMutate} onClick={() => setAddOpen(true)}>
           <Plus />
@@ -74,21 +72,21 @@ export function NetworksPage({ selectedId, onSelect, onShowDevices, addOpen, set
           </Button>
         </Card>
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <nav aria-label="Networks">
-            <Card className="max-h-56 gap-0 overflow-y-auto py-0 lg:max-h-none">
-              <ul>
-                {list.map((n, i) => {
-                  const current = selected?.id === n.id;
-                  const message =
-                    (n.state === S.DEGRADED || n.state === S.ERROR) && n.statusMessage ? n.statusMessage : null;
-                  return (
-                    <motion.li
-                      key={n.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.03, duration: 0.18 }}
-                      className="border-t border-border first:border-t-0"
+        <>
+          <nav aria-label="Networks" className="max-h-72 overflow-auto">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-3">
+              {list.map((n, i) => {
+                const current = selected?.id === n.id;
+                return (
+                  <motion.li
+                    key={n.id}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i, 5) * 0.03, duration: 0.18 }}
+                  >
+                    <Card
+                      spotlight={networkColorVar(colors.get(n.id))}
+                      className={cn("p-0 transition-colors", current && "border-primary/70 bg-accent")}
                     >
                       <button
                         type="button"
@@ -97,39 +95,24 @@ export function NetworksPage({ selectedId, onSelect, onShowDevices, addOpen, set
                           if (n.id !== selectedId) setTab("overview");
                           onSelect(n.id);
                         }}
-                        className={cn(
-                          "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors outline-none hover:bg-accent/60 focus-visible:inset-ring-2 focus-visible:inset-ring-ring/60",
-                          current && "bg-accent hover:bg-accent",
-                        )}
+                        className="flex w-full flex-col items-stretch gap-3 rounded-xl p-4 text-left focus-visible:outline-offset-[-3px]"
                       >
-                        <span
-                          className="mt-1.5 size-2.5 shrink-0 rounded-[3px]"
-                          style={{ background: networkColorVar(colors.get(n.id)) }}
-                          aria-hidden="true"
-                        />
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="flex items-center gap-2">
-                            <span className="min-w-0 flex-1 truncate text-sm font-medium">{n.displayName}</span>
-                            <StateBadge state={n.state} />
+                        <span className="flex items-center justify-between gap-2">
+                          <NetworkMark index={colors.get(n.id)} />
+                          <StateBadge state={n.state} />
+                        </span>
+                        <span>
+                          <span className="block truncate text-base font-semibold tracking-tight">{n.displayName}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {providerName(n.provider)} · {counts.get(n.id) ?? 0} devices
                           </span>
-                          <span className="hidden truncate text-xs text-muted-foreground lg:block">{networkSource(n)}</span>
-                          {message && (
-                            <span
-                              className={cn(
-                                "line-clamp-2 text-xs",
-                                n.state === S.ERROR ? "text-destructive" : "text-warning",
-                              )}
-                            >
-                              {message}
-                            </span>
-                          )}
                         </span>
                       </button>
-                    </motion.li>
-                  );
-                })}
-              </ul>
-            </Card>
+                    </Card>
+                  </motion.li>
+                );
+              })}
+            </ul>
           </nav>
           {selected && (
             <NetworkDetail
@@ -143,7 +126,7 @@ export function NetworksPage({ selectedId, onSelect, onShowDevices, addOpen, set
               onTabChange={setTab}
             />
           )}
-        </div>
+        </>
       )}
 
       <AddNetworkDialog

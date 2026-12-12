@@ -71,7 +71,7 @@ const kindIcon: Record<Kind, typeof Check> = {
   resolved: Check,
 };
 
-const heatTone = ["", "bg-foreground/5", "bg-foreground/10", "bg-foreground/20"];
+const heatTone = ["", "bg-primary/10 text-primary", "bg-primary/20 text-primary", "bg-blue-600 text-white"];
 
 const memberCols = "@2xl:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1.25fr)_8rem]";
 
@@ -178,7 +178,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+          <h1 ref={heading} tabIndex={-1} className="outline-none">
             Conflicts
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -235,14 +235,15 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
           <div className="flex flex-wrap items-center gap-2">
             <ToggleGroup
               type="single"
-              variant="outline"
+              spacing={1}
+              className="rounded-xl border bg-card p-1"
               size="sm"
               value={severity}
               onValueChange={(v) => v && setSeverity(v as SeverityFilter)}
               aria-label="Filter by kind"
             >
               {severityOptions.map(([value, label, count]) => (
-                <ToggleGroupItem key={value} value={value} className="px-2.5">
+                <ToggleGroupItem key={value} value={value} className="gap-2 px-3">
                   {label}
                   <span className="font-mono text-xs text-muted-foreground">{count}</span>
                 </ToggleGroupItem>
@@ -280,50 +281,54 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
             )}
           </div>
 
-          {matrix.networks.length > 1 && (
-            <OverlapMatrix matrix={matrix} pair={pair} onPair={setPair} colorOf={colorOf} />
-          )}
+          <div className={cn("grid items-start gap-6", matrix.networks.length > 1 && "@4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
+            {matrix.networks.length > 1 && (
+              <OverlapMatrix matrix={matrix} pair={pair} onPair={setPair} colorOf={colorOf} />
+            )}
 
-          {shown.length === 0 ? (
-            <Card className="items-center gap-3 py-10 text-center">
-              <p className="text-sm text-muted-foreground">No conflicts match these filters.</p>
-              {filtered && (
-                <Button size="sm" variant="outline" onClick={clearFilters}>
-                  Clear filters
-                </Button>
+            <div className="flex min-w-0 flex-col gap-5">
+              {shown.length === 0 ? (
+                <Card className="items-center gap-3 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">No conflicts match these filters.</p>
+                  {filtered && (
+                    <Button size="sm" variant="outline" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  )}
+                </Card>
+              ) : (
+                groupByKind(shown).map(([kind, list]) => (
+                  <section key={kind} aria-labelledby={`conflicts-${kind}`} className="flex flex-col gap-2">
+                    <h2 id={`conflicts-${kind}`} className="flex items-baseline gap-2 text-base font-semibold tracking-tight">
+                      {kindLabel[kind]}
+                      <span className="font-mono text-xs">{list.length}</span>
+                    </h2>
+                    <ul className="flex flex-col gap-3">
+                      {list.map((c, i) => (
+                        <motion.li
+                          key={c.id}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: Math.min(i, 6) * 0.04, duration: 0.18 }}
+                        >
+                          <ConflictCard
+                            conflict={c}
+                            colorOf={colorOf}
+                            onInspect={onInspect}
+                            onOpenNetwork={onOpenNetwork}
+                            onShowDevice={onShowDevice}
+                            canPrefer={canPrefer}
+                            pending={pending}
+                            onPrefer={prefer}
+                          />
+                        </motion.li>
+                      ))}
+                    </ul>
+                  </section>
+                ))
               )}
-            </Card>
-          ) : (
-            groupByKind(shown).map(([kind, list]) => (
-              <section key={kind} aria-labelledby={`conflicts-${kind}`} className="flex flex-col gap-2">
-                <h2 id={`conflicts-${kind}`} className="flex items-baseline gap-2 text-sm font-medium text-muted-foreground">
-                  {kindLabel[kind]}
-                  <span className="font-mono text-xs">{list.length}</span>
-                </h2>
-                <ul className="flex flex-col gap-3">
-                  {list.map((c, i) => (
-                    <motion.li
-                      key={c.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: Math.min(i, 6) * 0.04, duration: 0.18 }}
-                    >
-                      <ConflictCard
-                        conflict={c}
-                        colorOf={colorOf}
-                        onInspect={onInspect}
-                        onOpenNetwork={onOpenNetwork}
-                        onShowDevice={onShowDevice}
-                        canPrefer={canPrefer}
-                        pending={pending}
-                        onPrefer={prefer}
-                      />
-                    </motion.li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
+            </div>
+          </div>
         </>
       )}
 
@@ -352,16 +357,16 @@ function OverlapMatrix({
   return (
     <section aria-labelledby="overlap-heading" className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
-        <h2 id="overlap-heading" className="text-sm font-medium text-muted-foreground">
+        <h2 id="overlap-heading" className="text-base font-semibold tracking-tight">
           Overlap between networks
         </h2>
         <p id="overlap-hint" className="text-xs text-muted-foreground">
           Select a number to filter. The diagonal counts conflicts inside one network.
         </p>
       </div>
-      <Card className="w-fit max-w-full p-3">
+      <Card className="max-w-full p-3">
         <div className="overflow-x-auto">
-          <table className="border-separate border-spacing-1 text-xs" aria-describedby="overlap-hint">
+          <table className="w-full border-separate border-spacing-1 text-xs" aria-describedby="overlap-hint">
             <thead>
               <tr>
                 <td />
@@ -397,7 +402,7 @@ function OverlapMatrix({
                     return (
                       <td key={b.id} className="p-0">
                         {count === 0 ? (
-                          <span className="flex h-8 w-14 items-center justify-center rounded-md font-mono text-muted-foreground">
+                          <span className="flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-muted-foreground">
                             0
                           </span>
                         ) : (
@@ -408,7 +413,7 @@ function OverlapMatrix({
                             title={label}
                             onClick={() => onPair(selected ? null : [a.id, b.id])}
                             className={cn(
-                              "flex h-8 w-14 items-center justify-center rounded-md font-mono text-sm font-medium transition-shadow hover:ring-1 hover:ring-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                              "flex h-9 w-full min-w-14 items-center justify-center rounded-md font-mono text-sm font-medium transition-shadow hover:ring-1 hover:ring-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                               heatTone[heat(count, matrix.max)],
                               selected && "ring-2 ring-foreground hover:ring-2 hover:ring-foreground",
                             )}

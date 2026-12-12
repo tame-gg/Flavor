@@ -191,53 +191,58 @@ export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevic
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Connection inspector</h1>
-        <p className="text-sm text-muted-foreground">
-          See which of your networks a destination belongs to, and why.
-        </p>
-      </header>
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
-
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          inspect(query);
-        }}
-      >
-        <Label htmlFor="inspect-destination">What do you want to reach?</Label>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              id="inspect-destination"
-              ref={input}
-              className="h-11 bg-card pl-9 font-mono text-base md:text-base"
-              value={query}
-              onChange={(e) => change(e.target.value)}
-              placeholder="100.64.0.1, db or db.lab.ts.net:5432"
-              spellCheck={false}
-              autoComplete="off"
-            />
+      <div className="inspection flex flex-col items-center gap-5 rounded-3xl border bg-card px-8 py-8">
+        <header className="flex flex-col items-center gap-2 text-center">
+          <div className="grid size-12 place-items-center rounded-2xl bg-linear-to-br from-sky-400 to-blue-700 text-white shadow-md">
+            <Route />
           </div>
-          <Button
-            type="submit"
-            className={cn("h-11 px-6", softDisabled)}
-            disabled={status !== "ready" || !query.trim()}
-            aria-disabled={busy || undefined}
-            aria-busy={run.pending || undefined}
-          >
-            <Spin busy={run.pending} />
-            Inspect
-          </Button>
-        </div>
-      </form>
+          <h1>Connection inspector</h1>
+          <p className="text-sm text-muted-foreground">
+            Find which network will handle a connection and see why.
+          </p>
+        </header>
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
+
+        <form
+          className="flex w-full max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-2 shadow-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            inspect(query);
+          }}
+        >
+          <Label className="sr-only" htmlFor="inspect-destination">What do you want to reach?</Label>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                id="inspect-destination"
+                ref={input}
+                className="h-11 border-transparent bg-transparent pl-9 font-mono text-base shadow-none dark:bg-transparent"
+                value={query}
+                onChange={(e) => change(e.target.value)}
+                placeholder="100.64.0.1, db or db.lab.ts.net:5432"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+            <Button
+              type="submit"
+              className={cn("h-11 px-6", softDisabled)}
+              disabled={status !== "ready" || !query.trim()}
+              aria-disabled={busy || undefined}
+              aria-busy={run.pending || undefined}
+            >
+              <Spin busy={run.pending} />
+              Inspect
+            </Button>
+          </div>
+        </form>
+      </div>
 
       {run.error && (
         <Alert variant="destructive" className="flex items-center gap-3 [&>svg]:translate-y-0">
@@ -456,25 +461,24 @@ export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevic
       )}
 
       {!result && !run.pending && !run.error && (
-        <Card className="gap-0 py-0">
-          <div className="flex flex-col gap-1 p-4">
-            <h2 className="text-sm font-medium">
+        <Card className="gap-4 border-none bg-transparent py-0 shadow-none">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold">
               {examples.length > 0 ? "Try a destination from your networks" : "Inspect an address or a name"}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Flavor checks every connected network for a device with that address, full DNS name or device name. The
-              same address on two networks is normal; the inspector shows each one so you can tell them apart.
+              Select a name or address to compare matches across your connected networks.
             </p>
           </div>
           {examples.length > 0 && (
-            <ul>
+            <ul className="grid gap-3 @3xl:grid-cols-2">
               {examples.map((e, i) => (
                 <motion.li
                   key={e.value}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04, duration: 0.18 }}
-                  className="border-t"
+                  className="overflow-hidden rounded-xl border bg-card shadow-sm"
                 >
                   <button
                     type="button"

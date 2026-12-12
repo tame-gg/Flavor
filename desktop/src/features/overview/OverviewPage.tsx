@@ -1,42 +1,38 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, CircleAlert, LogIn } from "lucide-react";
-import { motion } from "motion/react";
+import { Bell, BriefcaseBusiness, ChevronRight, CircleAlert, Loader2, Monitor, Plus } from "lucide-react";
+import { useAction } from "../../app/useAction";
 import { toast } from "sonner";
 import { Capability, NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
 import { ConflictSeverity } from "@gen/flavor/v1/conflicts_pb";
 import type { Network } from "@gen/flavor/v1/network_pb";
-import { stateLabel } from "@/lib/networkState";
+import { Globe } from "@/ui/Globe";
+import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
 import { useCanMutate, useDaemon } from "../../app/sync/useDaemon";
 import { connectNetwork, disconnectNetwork, listConflicts, openAuthUrl } from "../../lib/api/daemon";
 import { errorMessage } from "../../lib/api/errors";
-import { cn } from "@/lib/cn";
 import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
 import { Switch } from "@/ui/switch";
-import { isLive } from "../networks/format";
-import { formatRate, type Sample } from "../traffic/chart";
+import { StateBadge } from "../networks/StateBadge";
+import { NetworkMark } from "../networks/NetworkMark";
+import { isActive, isLive, providerName } from "../networks/format";
+import type { Sample } from "../traffic/chart";
 import { Sparkline } from "../traffic/Sparkline";
 import { ThroughputChart } from "../traffic/ThroughputChart";
 import { useTraffic } from "../traffic/useTraffic";
-import { summarize, type NeedsYou, type Tone } from "./summary";
-
-const toneDot: Record<Tone, string> = {
-  ok: "bg-success",
-  warn: "bg-warning",
-  danger: "bg-destructive",
-  neutral: "bg-muted-foreground",
-};
-
-const active = new Set([S.CONNECTING, S.AUTHENTICATING, S.AWAITING_APPROVAL, S.CONNECTED, S.DEGRADED, S.RECONNECTING]);
+import { summarize, type NeedsYou } from "./summary";
 
 type Props = {
+  onWorkspaces: () => void;
+  onNetworks: () => void;
+  onDevices: () => void;
   onOpenNetwork: (id: string) => void;
   onConflicts: () => void;
   onAddNetwork: () => void;
 };
 
-export function OverviewPage({ onOpenNetwork, onConflicts, onAddNetwork }: Props) {
+export function OverviewPage({ onWorkspaces, onNetworks, onDevices, onOpenNetwork, onConflicts, onAddNetwork }: Props) {
   const { networks, devices, workspaces, activeWorkspaceId, sequence, status, info } = useDaemon();
   const [ambiguous, setAmbiguous] = useState(0);
   const canConflicts = info?.capabilities.includes(Capability.CONFLICT_CENTER) ?? false;
@@ -64,10 +60,9 @@ export function OverviewPage({ onOpenNetwork, onConflicts, onAddNetwork }: Props
   );
   const colors = useMemo(() => networkColorIndex(networks.values()), [networks]);
   const sorted = [...networks.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
-  const workspace = workspaces.get(activeWorkspaceId);
+  const canMutate = useCanMutate();
   const traffic = useTraffic();
-  const latest = traffic ? [...traffic.values()].flatMap((s) => s.slice(-1)) : [];
-  const total = (d: "rx" | "tx") => (latest.length ? formatRate(latest.reduce((sum, s) => sum + s[d], 0)) : "—");
+  const workspace = workspaces.get(activeWorkspaceId);
 
   const runNeed = (item: NeedsYou) => {
     if (item.action === "conflicts") return onConflicts();
@@ -79,148 +74,142 @@ export function OverviewPage({ onOpenNetwork, onConflicts, onAddNetwork }: Props
     if (item.networkId) onOpenNetwork(item.networkId);
   };
 
+  const chart = traffic && overview.connected > 0;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <span className={cn("size-2.5 rounded-full", toneDot[overview.tone])} aria-hidden="true" />
-          {overview.headline}
-        </h1>
-        <p className="font-mono text-xs text-muted-foreground">
-          {overview.devicesOnline} devices online
-          {ambiguous > 0 && ` · ${ambiguous} ambiguous`}
-          {workspace && ` · workspace ${workspace.name}`}
-        </p>
-      </header>
-
-      {overview.needsYou.length > 0 && (
-        <section aria-labelledby="needs-you" className="flex flex-col gap-2">
-          <h2 id="needs-you" className="text-sm font-medium text-muted-foreground">
-            Needs you
-          </h2>
-          <Card className="gap-0 py-0">
-            {overview.needsYou.map((item, i) => (
-              <motion.div
-                key={item.key}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.18 }}
-                className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0"
+    <div>
+      <section className="sky dashboard-sky" aria-label="Network overview">
+        <div className="relative mx-auto flex min-h-[272px] max-w-7xl flex-col items-start justify-center gap-5 px-5 pb-10 lg:px-10">
+          <Globe />
+          <div className="flex items-center gap-3 text-sm text-blue-100">
+            {workspace && (
+              <button
+                className="flex max-w-48 items-center gap-2 rounded hover:text-white focus-visible:outline-white"
+                onClick={onWorkspaces}
               >
-                {item.networkId ? (
-                  <span
-                    className="size-2.5 shrink-0 rounded-[3px]"
-                    style={{ background: networkColorVar(colors.get(item.networkId)) }}
-                  />
-                ) : (
-                  <CircleAlert className="size-4 shrink-0 text-warning" />
-                )}
-                <p className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium">{item.title}</span>{" "}
-                  <span className="text-muted-foreground">{item.detail}</span>
-                </p>
-                <Button size="sm" variant="outline" onClick={() => runNeed(item)}>
-                  {item.action === "sign-in" ? (
-                    <>
-                      <LogIn /> Sign in
-                    </>
-                  ) : item.action === "conflicts" ? (
-                    "Review"
-                  ) : (
-                    "Open"
-                  )}
+                <BriefcaseBusiness className="size-4" />
+                <span className="truncate">{workspace.name}</span>
+                <ChevronRight className="size-3" />
+              </button>
+            )}
+            <button
+              className="flex items-center gap-2 rounded hover:text-white focus-visible:outline-white"
+              onClick={onDevices}
+            >
+              <Monitor className="size-4" />
+              {status === "ready"
+                ? `${overview.devicesOnline} of ${overview.devicesTotal} devices online`
+                : "Last known devices"}
+            </button>
+          </div>
+          <h1 className="text-[clamp(1.75rem,3.7vw,3rem)] leading-tight font-semibold tracking-[-0.05em]">
+            {status === "unavailable" ? "Daemon offline" : overview.headline}
+          </h1>
+          <div className="flex items-center gap-3">
+            <Button
+              className="bg-white bg-none text-blue-950 hover:bg-blue-50"
+              disabled={!canMutate}
+              onClick={onAddNetwork}
+            >
+              <Plus /> Add network
+            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white dark:border-white/20 dark:bg-white/10"
+                  aria-label={`Notifications (${overview.needsYou.length})`}
+                >
+                  <Bell className="size-[18px]" />
+                  {overview.needsYou.length > 0
+                    ? `${overview.needsYou.length} alert${overview.needsYou.length === 1 ? "" : "s"}`
+                    : "No alerts"}
                 </Button>
-              </motion.div>
-            ))}
-          </Card>
-        </section>
-      )}
-
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Networks connected" value={`${overview.connected} / ${overview.total}`} />
-        <Tile label="Devices online" value={`${overview.devicesOnline} / ${overview.devicesTotal}`} />
-        {traffic ? (
-          <>
-            <Tile label="Download" value={total("rx")} />
-            <Tile label="Upload" value={total("tx")} />
-          </>
-        ) : (
-          <>
-            <Tile label="Ambiguous destinations" value={String(ambiguous)} tone={ambiguous > 0 ? "warn" : undefined} />
-            <Tile label="Active workspace" value={workspace?.name ?? "None"} />
-          </>
-        )}
-      </section>
-
-      {traffic && overview.connected > 0 && (
-        <section aria-labelledby="traffic-heading" className="flex flex-col gap-2">
-          <h2 id="traffic-heading" className="text-sm font-medium text-muted-foreground">
-            Traffic
-          </h2>
-          <Card className="gap-0 py-0">
-            <ThroughputChart
-              series={sorted
-                .filter((n) => isLive(n.state))
-                .map((n) => ({
-                  id: n.id,
-                  name: n.displayName,
-                  color: networkColorVar(colors.get(n.id)),
-                  samples: traffic.get(n.id) ?? [],
-                }))}
-            />
-          </Card>
-        </section>
-      )}
-
-      <section aria-labelledby="networks-heading" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <h2 id="networks-heading" className="text-sm font-medium text-muted-foreground">
-            Networks
-          </h2>
-          <Button size="sm" variant="ghost" onClick={onAddNetwork}>
-            Add network
-          </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-h-96 w-96 overflow-auto rounded-xl p-0"
+                aria-label="Notifications"
+              >
+                <h2 className="px-4 py-3 font-semibold">Notifications</h2>
+                {overview.needsYou.length === 0 && (
+                  <p className="px-4 pb-4 text-muted-foreground">Nothing needs your attention.</p>
+                )}
+                {overview.needsYou.map((item) => (
+                  <button
+                    key={item.key}
+                    disabled={!canMutate && item.action === "sign-in"}
+                    onClick={() => runNeed(item)}
+                    className="flex w-full items-center gap-3 border-t p-4 text-left transition-colors hover:bg-muted"
+                  >
+                    <CircleAlert
+                      className={item.tone === "danger" ? "size-4 text-destructive" : "size-4 text-warning"}
+                    />
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      <strong className="block font-medium">{item.title}</strong>
+                      <span className="text-xs text-muted-foreground">{item.detail}</span>
+                    </span>
+                    <span className="text-xs font-medium text-primary">
+                      {item.action === "sign-in" ? "Sign in" : item.action === "conflicts" ? "Review" : "Open"}
+                    </span>
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
-        {sorted.length === 0 ? (
-          <Card className="items-center gap-3 py-10 text-center">
-            <p className="text-sm text-muted-foreground">Add a Tailscale or Headscale network to get started.</p>
-            <Button onClick={onAddNetwork}>Add network</Button>
-          </Card>
-        ) : (
-          <Card className="gap-0 py-0">
-            {sorted.map((n, i) => (
-              <NetworkRow
-                key={n.id}
-                network={n}
-                index={i}
-                color={networkColorVar(colors.get(n.id))}
-                online={[...devices.values()].filter((d) => d.id?.networkId === n.id && !d.local && d.online).length}
-                total={[...devices.values()].filter((d) => d.id?.networkId === n.id && !d.local).length}
-                exitNode={[...devices.values()].find((d) => d.id?.networkId === n.id && d.exitNode)?.hostname}
-                samples={traffic?.get(n.id)}
-                onOpen={() => onOpenNetwork(n.id)}
-              />
-            ))}
-          </Card>
-        )}
       </section>
+      <div className="relative mx-auto -mt-9 max-w-7xl px-5 pb-8 lg:px-10">
+        <div className={chart ? "grid items-start gap-5 @2xl:grid-cols-2 @4xl:grid-cols-[1.1fr_1fr]" : ""}>
+          <Card spotlight="var(--ui-net-1)" className="@container/list min-w-0 gap-0 overflow-hidden py-0">
+            <div className="flex h-16 items-center justify-between px-5">
+              <h2 className="text-base font-semibold tracking-tight">Networks</h2>
+              <Button variant="link" size="sm" className="gap-1 px-0 text-xs" onClick={onNetworks}>
+                View all <ChevronRight />
+              </Button>
+            </div>
+            {sorted.length === 0 && (
+              <p className="px-5 pb-6 text-muted-foreground">Add a Tailscale or Headscale network to get started.</p>
+            )}
+            {sorted.map((n) => {
+              const peers = [...devices.values()].filter((d) => d.id?.networkId === n.id && !d.local);
+              return (
+                <NetworkRow
+                  key={n.id}
+                  network={n}
+                  index={colors.get(n.id)}
+                  online={peers.filter((d) => d.online).length}
+                  total={peers.length}
+                  exitNode={peers.find((d) => d.exitNode)?.hostname}
+                  samples={traffic?.get(n.id)}
+                  onOpen={() => onOpenNetwork(n.id)}
+                />
+              );
+            })}
+          </Card>
+          {chart && (
+            <Card className="row-start-1 min-w-0 gap-0 py-0">
+              <ThroughputChart
+                title="Traffic"
+                series={sorted
+                  .filter((n) => isLive(n.state))
+                  .map((n) => ({
+                    id: n.id,
+                    name: n.displayName,
+                    color: networkColorVar(colors.get(n.id)),
+                    samples: traffic.get(n.id) ?? [],
+                  }))}
+              />
+            </Card>
+          )}
+        </div>
+      </div>
     </div>
-  );
-}
-
-function Tile({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
-  return (
-    <Card className="gap-1 px-4 py-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn("truncate font-mono text-lg font-medium", tone === "warn" && "text-warning")}>{value}</span>
-    </Card>
   );
 }
 
 function NetworkRow({
   network: n,
   index,
-  color,
   online,
   total,
   exitNode,
@@ -228,8 +217,7 @@ function NetworkRow({
   onOpen,
 }: {
   network: Network;
-  index: number;
-  color: string;
+  index?: number;
   online: number;
   total: number;
   exitNode?: string;
@@ -237,58 +225,47 @@ function NetworkRow({
   onOpen: () => void;
 }) {
   const canMutate = useCanMutate();
-  const [pending, setPending] = useState(false);
-  const isOn = active.has(n.state);
-  const live = n.state === S.CONNECTED || n.state === S.DEGRADED;
-  const toggle = async (on: boolean) => {
-    setPending(true);
-    try {
-      await (on ? connectNetwork(n.id) : disconnectNetwork(n.id));
-    } catch (e) {
-      toast.error(`${n.displayName}: ${errorMessage(e)}`);
-    } finally {
-      setPending(false);
-    }
-  };
-  const detail = live
-    ? [
-        `${online}/${total} online`,
-        exitNode && `exit via ${exitNode}`,
-        n.state === S.DEGRADED && (n.statusMessage || "degraded"),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : n.state === S.ERROR && n.statusMessage
-      ? n.statusMessage
-      : stateLabel(n.state);
+  const isOn = isActive(n.state);
+  const toggle = useAction(() => (isOn ? disconnectNetwork(n.id) : connectNetwork(n.id)));
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03, duration: 0.18 }}
-      className="flex items-center gap-3 border-t border-border px-4 py-3 first:border-t-0"
-    >
-      <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: color }} aria-hidden="true" />
+    <div className="flex items-center gap-2 border-t px-3 transition-colors @sm/list:gap-3 @sm/list:px-5 hover:bg-muted/60">
       <button
         type="button"
         onClick={onOpen}
-        className="group flex min-w-0 flex-1 flex-col text-left focus-visible:outline-none"
+        className="flex min-h-[78px] min-w-0 flex-1 items-center gap-2 @sm/list:gap-3 rounded-lg py-3 text-left"
       >
-        <span className="flex items-center gap-1 text-sm font-medium group-hover:underline group-focus-visible:underline">
-          {n.displayName}
-          <ArrowRight className="size-3 opacity-0 transition-opacity group-hover:opacity-60" />
+        <NetworkMark index={index} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{n.displayName}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {providerName(n.provider)}
+            {isLive(n.state) && ` · ${online}/${total} online`}
+            {exitNode && ` · via ${exitNode}`}
+          </span>
         </span>
-        <span className={cn("truncate text-xs text-muted-foreground", n.state === S.ERROR && "text-destructive")}>
-          {detail}
-        </span>
+        {isLive(n.state) && samples && samples.length > 0 && (
+          <span className="hidden @xl/list:block">
+            <Sparkline samples={samples} color={networkColorVar(index)} />
+          </span>
+        )}
+        <StateBadge state={n.state} />
       </button>
-      {live && samples && samples.length > 0 && <Sparkline samples={samples} color={color} />}
-      <Switch
-        checked={isOn}
-        disabled={!canMutate || pending || n.state === S.REMOVING}
-        onCheckedChange={(v) => void toggle(v)}
-        aria-label={`${isOn ? "Disconnect" : "Connect"} ${n.displayName}`}
-      />
-    </motion.div>
+      <span className="relative flex items-center justify-center">
+        {toggle.pending && <Loader2 className="absolute size-4 animate-spin text-primary" />}
+        <Switch
+          checked={isOn}
+          className={toggle.pending ? "opacity-0" : undefined}
+          aria-busy={toggle.pending}
+          aria-disabled={toggle.pending}
+          disabled={!canMutate || n.state === S.REMOVING}
+          onCheckedChange={async () => {
+            if (toggle.pending) return;
+            const result = await toggle.run();
+            if (!result.ok) toast.error(`${n.displayName}: ${result.error}`);
+          }}
+          aria-label={`${isOn ? "Disconnect" : "Connect"} ${n.displayName}`}
+        />
+      </span>
+    </div>
   );
 }

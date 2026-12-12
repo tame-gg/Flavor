@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Sidebar } from "./Sidebar";
+import { Topbar } from "./Topbar";
 
 afterEach(cleanup);
 
-describe("Sidebar", () => {
+describe("Topbar", () => {
   it("marks the current page, shows counts and navigates", () => {
     const onPage = vi.fn();
     const onSearch = vi.fn();
     render(
-      <Sidebar
+      <Topbar
         pages={[
           ["overview", "Overview"],
           ["devices", "Devices"],
@@ -18,8 +18,6 @@ describe("Sidebar", () => {
         page="overview"
         onPage={onPage}
         counts={{ devices: 14 }}
-        alerts={{ overview: 2 }}
-        workspace="Work"
         status="unavailable"
         onSearch={onSearch}
       />,

@@ -1,11 +1,27 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+function Card({ className, spotlight, ...props }: React.ComponentProps<"div"> & { spotlight?: string }) {
   return (
     <div
       data-slot="card"
-      className={cn("flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm", className)}
+      onPointerMove={
+        spotlight
+          ? (event) => {
+              const el = event.currentTarget;
+              const { left, top } = el.getBoundingClientRect();
+              el.style.setProperty(
+                "--spotlight",
+                `radial-gradient(circle 200px at ${event.clientX - left}px ${event.clientY - top}px, ${spotlight}, transparent)`,
+              );
+            }
+          : undefined
+      }
+      className={cn(
+        "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-[0_2px_5px_#13285506,0_6px_24px_#13285504]",
+        spotlight && "spotlight",
+        className,
+      )}
       {...props}
     />
   );

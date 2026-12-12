@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Copy, Monitor, Plug, PlugZap, Route } from "lucide-react";
+import { Copy, Monitor, Plug, PlugZap, Route } from "lucide-react";
 import { toast } from "sonner";
-import { NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
+import { isActive } from "../features/networks/format";
+import { pageIcons } from "./shell/Topbar";
 import { CandidateStatus, ResolutionDecision, type InspectDestinationResponse } from "@gen/flavor/v1/inspector_pb";
 import { connectNetwork, disconnectNetwork, inspectDestination } from "../lib/api/daemon";
 import { errorMessage } from "../lib/api/errors";
@@ -33,7 +34,6 @@ type Props = {
 };
 
 const looksLikeDestination = (q: string) => /^[\w.:/-]+$/.test(q) && /[.:]|\d/.test(q);
-const live = new Set([S.CONNECTING, S.AUTHENTICATING, S.AWAITING_APPROVAL, S.CONNECTED, S.DEGRADED, S.RECONNECTING]);
 
 export function CommandPalette({
   open,
@@ -125,7 +125,7 @@ export function CommandPalette({
             onValueChange={setQuery}
             placeholder="Search, or type an address or name to inspect"
           />
-          <CommandList className="max-h-96">
+          <CommandList className="max-h-[min(56vh,26rem)] p-2">
             <CommandEmpty>Nothing matches.</CommandEmpty>
             {canInspect && looksLikeDestination(q) && (
               <CommandGroup heading="Inspect" forceMount>
@@ -144,16 +144,19 @@ export function CommandPalette({
               </CommandGroup>
             )}
             <CommandGroup heading="Pages">
-              {pages.map(([id, label]) => (
-                <CommandItem key={id} value={`page:${id} ${label}`} onSelect={() => run(() => onPage(id))}>
-                  <ArrowRight />
-                  {label}
-                </CommandItem>
-              ))}
+              {pages.map(([id, label]) => {
+                const Icon = pageIcons[id];
+                return (
+                  <CommandItem key={id} value={`page:${id} ${label}`} onSelect={() => run(() => onPage(id))}>
+                    <Icon />
+                    {label}
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
             <CommandGroup heading="Networks">
               {[...networks.values()].map((n) => {
-                const on = live.has(n.state);
+                const on = isActive(n.state);
                 const color = networkColorVar(colors.get(n.id));
                 return [
                   <CommandItem

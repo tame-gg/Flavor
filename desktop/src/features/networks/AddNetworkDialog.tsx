@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Cloud, Loader2, Server, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import type { Network } from "@gen/flavor/v1/network_pb";
@@ -12,6 +12,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import { Switch } from "@/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/ui/radio-group";
 
 type Props = {
@@ -21,11 +22,11 @@ type Props = {
 };
 
 const providers: [Provider, string, string][] = [
-  ["tailscale", "Tailscale", "Sign in with a Tailscale account. Uses Tailscale's own control server."],
-  ["headscale", "Headscale", "A self-hosted control server. You need its address."],
+  ["tailscale", "Tailscale", "Use your Tailscale account."],
+  ["headscale", "Headscale", "Use a self-hosted server."],
 ];
 
-const useAdd = () =>
+export const useAddNetwork = () =>
   useAction(async (input: Parameters<typeof addNetwork>[0], key: string, connectNow: boolean) => {
     const network = await addNetwork(input);
     let followUp: string | null = null;
@@ -39,7 +40,7 @@ const useAdd = () =>
   });
 
 export function AddNetworkDialog({ open, onClose, onAdded }: Props) {
-  const add = useAdd();
+  const add = useAddNetwork();
   const close = () => {
     add.clearError();
     onClose();
@@ -53,12 +54,17 @@ export function AddNetworkDialog({ open, onClose, onAdded }: Props) {
   );
 }
 
-type FormProps = Omit<Props, "open"> & { add: ReturnType<typeof useAdd> };
+type FormProps = Omit<Props, "open"> & {
+  add: ReturnType<typeof useAddNetwork>;
+  onboarding?: { step: 1 | 2; onStepChange: (step: 1 | 2) => void };
+};
 
-function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
+export function AddNetworkForm({ add, onClose, onAdded, onboarding }: FormProps) {
   const canMutate = useCanMutate();
   const id = useId();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [dialogStep, setDialogStep] = useState<1 | 2>(1);
+  const step = onboarding?.step ?? dialogStep;
+  const setStep = onboarding?.onStepChange ?? setDialogStep;
   const [provider, setProvider] = useState<Provider>("tailscale");
   const [name, setName] = useState("");
   const [controlUrl, setControlUrl] = useState("");
@@ -66,9 +72,17 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
   const [autoConnect, setAutoConnect] = useState(true);
   const [connectNow, setConnectNow] = useState(true);
 
+  const Toggle = onboarding ? Switch : Checkbox;
   const hostReady = provider === "tailscale" || controlUrl.trim() !== "";
   const valid = name.trim() !== "" && hostReady;
   const providerLabel = provider === "tailscale" ? "Tailscale" : "Headscale";
+  const title = step === 2 ? `Set up ${providerLabel}` : onboarding ? "Choose your provider" : "Add network";
+  const description =
+    step === 2
+      ? "Name your network and choose how to connect."
+      : onboarding
+        ? "You can add more networks anytime."
+        : "Choose your network provider.";
 
   const submit = async () => {
     const key = preAuthKey.trim();
@@ -84,13 +98,36 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
       connectNow,
     );
     if (!res.ok) return;
-    toast.success(`Added ${res.value.network.displayName}`);
+    if (!res.value.followUp) toast.success(`Added ${res.value.network.displayName}`);
     onAdded(res.value.network, res.value.followUp);
+  };
+
+  const back = () => {
+    add.clearError();
+    setPreAuthKey("");
+    if (step === 1) onClose();
+    else setStep(1);
   };
 
   return (
     <form
       className="flex flex-col gap-6"
+      aria-busy={add.pending}
+      onKeyDownCapture={(e) => {
+        if (
+          onboarding &&
+          step === 1 &&
+          e.key === "Enter" &&
+          (e.target as HTMLElement).getAttribute("role") === "radio"
+        ) {
+          e.preventDefault();
+          if (hostReady) setStep(2);
+        }
+        if (onboarding && e.key === "Escape" && !e.nativeEvent.isComposing && !add.pending) {
+          e.preventDefault();
+          back();
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (step === 1) {
@@ -98,21 +135,37 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
         } else if (valid && canMutate && !add.pending) void submit();
       }}
     >
-      <DialogHeader>
-        <DialogTitle>Add network</DialogTitle>
-        <DialogDescription>
-          {step === 1
-            ? "Step 1 of 2: choose where the network is hosted."
-            : `Step 2 of 2: name this ${providerLabel} network and choose how it connects.`}
-        </DialogDescription>
-      </DialogHeader>
+      {onboarding ? (
+        <header key={`header-${step}`} className="flex flex-col gap-2 text-center" aria-live="polite">
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </header>
+      ) : (
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+          <div
+            className="mt-2 h-1 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Setup step"
+            aria-valuenow={step}
+            aria-valuemax={2}
+          >
+            <div
+              className="h-full origin-left rounded-full bg-linear-to-r from-blue-600 to-sky-400 transition-transform duration-300"
+              style={{ transform: `scaleX(${step / 2})` }}
+            />
+          </div>
+        </DialogHeader>
+      )}
 
       <motion.div
         key={step}
-        initial={{ opacity: 0, x: step === 1 ? -6 : 6 }}
+        initial={{ opacity: 0, x: step === 1 ? -12 : 12 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.16 }}
+        transition={{ duration: onboarding ? 0.28 : 0.16, ease: "easeOut" }}
         className="flex flex-col gap-4"
+        inert={add.pending}
       >
         {step === 1 ? (
           <>
@@ -120,20 +173,23 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
               value={provider}
               onValueChange={(v) => setProvider(v as Provider)}
               aria-label="Provider"
-              className="gap-2"
+              className="grid-cols-2 gap-3"
             >
               {providers.map(([value, title, description]) => (
                 <Label
                   key={value}
                   htmlFor={`${id}-${value}`}
-                  className="cursor-pointer items-start gap-3 rounded-lg border border-border p-3 font-normal transition-colors hover:bg-accent/60 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+                  className="relative cursor-pointer flex-col items-start gap-4 rounded-lg border border-border p-4 font-normal transition-colors hover:bg-accent/60 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
                 >
                   <RadioGroupItem
                     id={`${id}-${value}`}
                     value={value}
-                    className="mt-0.5"
+                    className="absolute top-4 right-4"
                     autoFocus={provider === value}
                   />
+                  <span className="grid size-10 place-items-center rounded-lg bg-accent text-primary">
+                    {value === "tailscale" ? <Cloud className="size-5" /> : <Server className="size-5" />}
+                  </span>
                   <span className="flex flex-col gap-1 leading-normal">
                     <span className="text-sm font-medium">{title}</span>
                     <span className="text-xs text-muted-foreground">{description}</span>
@@ -141,25 +197,40 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
                 </Label>
               ))}
             </RadioGroup>
-            {provider === "headscale" && (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={`${id}-url`}>Control server</Label>
-                <Input
-                  id={`${id}-url`}
-                  value={controlUrl}
-                  onChange={(e) => setControlUrl(e.target.value)}
-                  placeholder="https://headscale.example.com"
-                  inputMode="url"
-                  spellCheck={false}
-                  required
-                />
+            <div
+              className="-mt-4 grid grid-rows-[1fr] transition-[grid-template-rows] duration-300 inert:grid-rows-[0fr]"
+              inert={provider !== "headscale"}
+            >
+              <div className="overflow-hidden -mx-1">
+                <div className="flex flex-col gap-2 px-1 pt-4 pb-1">
+                  <Label htmlFor={`${id}-url`}>Control server</Label>
+                  <Input
+                    id={`${id}-url`}
+                    value={controlUrl}
+                    onChange={(e) => setControlUrl(e.target.value)}
+                    placeholder="https://headscale.example.com"
+                    inputMode="url"
+                    disabled={provider !== "headscale"}
+                    spellCheck={false}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+            {onboarding && (
+              <div className="flex items-start gap-2 text-left text-xs leading-relaxed text-muted-foreground">
+                <ShieldCheck className="size-4 shrink-0 text-primary" />
+                <p>
+                  Your control server receives your device name, public keys and connection details. Flavor keeps
+                  network identities on this device and disables Tailscale log uploads.
+                </p>
               </div>
             )}
           </>
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-name`}>Name</Label>
+              <Label htmlFor={`${id}-name`}>Network name</Label>
               <Input
                 id={`${id}-name`}
                 value={name}
@@ -187,30 +258,27 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
                 Used once to join, then discarded. Leave empty to sign in with your browser.
               </p>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className={onboarding ? "welcome-options" : "flex flex-col gap-3"}>
               <div className="flex items-center gap-2">
-                <Checkbox
-                  id={`${id}-auto`}
-                  checked={autoConnect}
-                  onCheckedChange={(v) => setAutoConnect(v === true)}
-                />
+                <Toggle id={`${id}-auto`} checked={autoConnect} onCheckedChange={(v) => setAutoConnect(v === true)} />
                 <Label htmlFor={`${id}-auto`} className="font-normal">
                   Connect automatically when Flavor starts
                 </Label>
               </div>
-              {!preAuthKey && (
+              {!preAuthKey.trim() && (
                 <div className="flex items-center gap-2">
-                  <Checkbox
-                    id={`${id}-now`}
-                    checked={connectNow}
-                    onCheckedChange={(v) => setConnectNow(v === true)}
-                  />
+                  <Toggle id={`${id}-now`} checked={connectNow} onCheckedChange={(v) => setConnectNow(v === true)} />
                   <Label htmlFor={`${id}-now`} className="font-normal">
                     Connect now
                   </Label>
                 </div>
               )}
             </div>
+            {onboarding && !canMutate && (
+              <p role="status" className="text-sm text-warning">
+                Waiting for the Flavor daemon to reconnect…
+              </p>
+            )}
             {add.error && (
               <p role="alert" className="text-sm text-destructive">
                 {add.error}
@@ -220,17 +288,16 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
         )}
       </motion.div>
 
-      <DialogFooter>
-        {step === 1 ? (
-          <Button key="cancel" type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-        ) : (
-          <Button key="back" type="button" variant="outline" disabled={add.pending} onClick={() => setStep(1)}>
-            <ArrowLeft />
-            Back
-          </Button>
-        )}
+      <DialogFooter className={onboarding ? "sm:justify-center" : undefined}>
+        <Button type="button" variant="outline" disabled={add.pending} onClick={back}>
+          {step === 1 && !onboarding ? (
+            "Cancel"
+          ) : (
+            <>
+              <ArrowLeft /> Back
+            </>
+          )}
+        </Button>
         {step === 1 ? (
           <Button key="continue" type="submit" disabled={!hostReady}>
             Continue
@@ -239,7 +306,7 @@ function AddNetworkForm({ add, onClose, onAdded }: FormProps) {
         ) : (
           <Button key="add" type="submit" disabled={!valid || !canMutate || add.pending}>
             {add.pending && <Loader2 className="animate-spin" />}
-            Add network
+            {add.pending ? "Adding…" : "Add network"}
           </Button>
         )}
       </DialogFooter>

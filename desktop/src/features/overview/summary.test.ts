@@ -38,7 +38,7 @@ describe("summarize", () => {
       2,
     );
     expect(o.tone).toBe("danger");
-    expect(o.headline).toBe("1 of 4 networks connected · Home needs attention");
+    expect(o.headline).toBe("1 of 4 networks connected");
     expect(o.needsYou.map((i) => [i.key, i.detail])).toEqual([
       ["signin:Home", "needs you to sign in"],
       ["error:Lab", "control server unreachable"],

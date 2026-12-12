@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Capability, NetworkConnectionState } from "@gen/flavor/v1/common_pb";
-import logo from "../logo.svg";
+import { Capability } from "@gen/flavor/v1/common_pb";
+import { Globe } from "@/ui/Globe";
+import { macAppStore } from "@/lib/platform";
 import { Button } from "@/ui/button";
 import { ConflictsPage } from "../features/conflicts/ConflictsPage";
 import { DevicesPage } from "../features/devices/DevicesPage";
@@ -19,12 +21,13 @@ import { errorMessage } from "../lib/api/errors";
 import type { LoadedSettings, Settings } from "../lib/api/types";
 import { CommandPalette } from "./CommandPalette";
 import { visiblePages, type Page } from "./navigation";
-import { Sidebar } from "./shell/Sidebar";
+import { Topbar } from "./shell/Topbar";
 import { deviceKey } from "./sync/controller";
 import { useDaemon } from "./sync/useDaemon";
 
 export function App() {
-  const { status, info, networks, devices, workspaces, activeWorkspaceId, controller } = useDaemon();
+  const { status, info, networks, devices, controller } = useDaemon();
+  const main = useRef<HTMLElement>(null);
   const [page, setPage] = useState<Page>("overview");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -33,10 +36,12 @@ export function App() {
   const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
   const [inspectorQuery, setInspectorQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
-  const [welcomeDone, setWelcomeDoneState] = useState(() => localStorage.getItem("flavor.welcomeDone") === "1");
-  const setWelcomeDone = (done: boolean) => {
-    localStorage.setItem("flavor.welcomeDone", done ? "1" : "0");
-    setWelcomeDoneState(done);
+  const [welcomeStep, setWelcomeStep] = useState<0 | 1 | 2 | null>(() =>
+    localStorage.getItem("flavor.welcomeDone") === "1" ? null : 0,
+  );
+  const finishWelcome = () => {
+    localStorage.setItem("flavor.welcomeDone", "1");
+    setWelcomeStep(null);
   };
   const [settings, setSettingsState] = useState<LoadedSettings>({
     theme: "system",
@@ -56,7 +61,9 @@ export function App() {
     else root.dataset.theme = settings.theme;
   }, [settings.theme]);
 
+  const welcoming = welcomeStep !== null;
   useEffect(() => {
+    if (welcoming) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -65,15 +72,15 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [welcoming]);
 
-  const connected = [...networks.values()].filter((n) => n.state === NetworkConnectionState.CONNECTED).length;
+  const { headline } = summarize(networks.values(), [], 0);
   const summary =
     status === "unavailable" || status === "incompatible"
       ? "Daemon not reachable"
       : networks.size === 0
         ? "No networks"
-        : `${connected} of ${networks.size} network${networks.size === 1 ? "" : "s"} connected`;
+        : headline;
   useEffect(() => {
     void setTraySummary(summary);
   }, [summary]);
@@ -101,30 +108,39 @@ export function App() {
         title="The Flavor daemon is not running"
         action={<Button onClick={() => void controller.resync()}>Try again</Button>}
       >
-        Start it with <code className="font-mono text-foreground">systemctl --user start flavord</code>, or run{" "}
-        <code className="font-mono text-foreground">flavord</code> in a terminal. Flavor keeps retrying in the background.
+        {macAppStore ? (
+          "Flavor is restarting its network service. If this continues, quit and reopen Flavor."
+        ) : (
+          <>
+            Start <code className="font-mono text-foreground">flavord</code> in a terminal. Flavor keeps retrying in the
+            background.
+          </>
+        )}
       </Gate>
     ) : (
       <Gate title="Connecting to the Flavor daemon" busy />
     );
   }
-  if (networks.size === 0 && !welcomeDone) {
+  const openNetwork = (id: string) => {
+    setSelectedDevice(null);
+    setSelectedId(id);
+    setPage("networks");
+  };
+  if (welcoming) {
     return (
       <Welcome
-        onAdd={() => {
-          setWelcomeDone(true);
-          setPage("networks");
-          setAddOpen(true);
+        step={welcomeStep}
+        onStepChange={setWelcomeStep}
+        onLater={finishWelcome}
+        onAdded={(network, followUp) => {
+          finishWelcome();
+          openNetwork(network.id);
+          if (followUp) toast.warning("Network added, but not connected", { description: followUp });
         }}
-        onLater={() => setWelcomeDone(true)}
       />
     );
   }
 
-  const openNetwork = (id: string) => {
-    setSelectedId(id);
-    setPage("networks");
-  };
   const showDevice = (networkId: string, nodeId: string) => {
     setDeviceNetwork("");
     setDeviceQuery("");
@@ -132,37 +148,44 @@ export function App() {
     setPage("devices");
   };
   const inspect = (destination: string) => {
+    setSelectedDevice(null);
     setInspectorQuery(destination);
     setPage("inspector");
   };
 
-  const alerts = summarize(networks.values(), devices.values(), 0).needsYou.length;
   const pages = visiblePages(info.capabilities);
   const canInspect = info.capabilities.includes(Capability.CONNECTION_INSPECTOR);
 
   return (
-    <div className="flex h-full bg-background text-foreground">
-      <Sidebar
+    <div className="shell flex h-full flex-col text-foreground">
+      <Topbar
         pages={pages}
         page={page}
         onPage={setPage}
         counts={{ networks: networks.size, devices: devices.size }}
-        alerts={{ overview: alerts }}
-        workspace={workspaces.get(activeWorkspaceId)?.name ?? null}
         status={status}
         onSearch={() => setPaletteOpen(true)}
       />
-      <main className="relative min-w-0 flex-1 overflow-auto px-8 pt-6 pb-8">
-        <AnimatePresence mode="wait" initial={false}>
+      <main ref={main} className="page relative min-w-0 flex-1 overflow-auto">
+        <AnimatePresence mode="wait" initial={false} onExitComplete={() => main.current?.scrollTo(0, 0)}>
           <motion.div
             key={page}
-            initial={{ opacity: 0, y: 6 }}
+            className={page === "overview" ? "@container" : "@container mx-auto max-w-7xl px-5 py-6 lg:px-10 lg:py-8"}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            transition={{ duration: 0.24, ease: [0.2, 0.7, 0.2, 1] }}
           >
             {page === "overview" && (
               <OverviewPage
+                onWorkspaces={() => setPage("workspaces")}
+                onNetworks={() => setPage("networks")}
+                onDevices={() => {
+                  setDeviceQuery("");
+                  setDeviceNetwork("");
+                  setSelectedDevice(null);
+                  setPage("devices");
+                }}
                 onOpenNetwork={openNetwork}
                 onConflicts={() => setPage("conflicts")}
                 onAddNetwork={() => {
@@ -178,6 +201,8 @@ export function App() {
                 addOpen={addOpen}
                 setAddOpen={setAddOpen}
                 onShowDevices={(id) => {
+                  setDeviceQuery("");
+                  setSelectedDevice(null);
                   setDeviceNetwork(id);
                   setPage("devices");
                 }}
@@ -250,8 +275,13 @@ function Gate({
 }) {
   return (
     <main className="flex h-full items-center justify-center bg-background p-6 text-foreground">
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm" aria-busy={busy || undefined}>
-        <img className="size-10" src={logo} alt="" />
+      <div
+        className="flex w-full max-w-md flex-col gap-4 overflow-hidden rounded-xl border bg-card p-6 shadow-sm"
+        aria-busy={busy || undefined}
+      >
+        <div className="sky -mx-6 -mt-6 mb-2 h-28 rounded-none">
+          <Globe />
+        </div>
         <h1 className="flex items-center gap-2 text-lg font-semibold">
           {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
           {title}

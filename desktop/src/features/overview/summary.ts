@@ -1,6 +1,7 @@
 import { NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
 import type { Device } from "@gen/flavor/v1/device_pb";
 import type { Network } from "@gen/flavor/v1/network_pb";
+import { isLive } from "../networks/format";
 
 export type Tone = "ok" | "warn" | "danger" | "neutral";
 
@@ -22,8 +23,6 @@ export type Overview = {
   devicesTotal: number;
   needsYou: NeedsYou[];
 };
-
-const live = new Set([S.CONNECTED, S.DEGRADED]);
 
 export function summarize(
   networks: Iterable<Network>,
@@ -81,7 +80,7 @@ export function summarize(
     });
   }
 
-  const connected = nets.filter((n) => live.has(n.state)).length;
+  const connected = nets.filter((n) => isLive(n.state)).length;
   const others = [...devices].filter((d) => !d.local);
   const devicesOnline = others.filter((d) => d.online).length;
 
@@ -92,8 +91,6 @@ export function summarize(
     tone = "neutral";
   } else {
     headline = `${connected} of ${nets.length} ${nets.length === 1 ? "network" : "networks"} connected`;
-    const first = needsYou.find((i) => i.networkId);
-    if (first) headline += ` · ${first.title} needs attention`;
     tone = needsYou.some((i) => i.tone === "danger")
       ? "danger"
       : needsYou.length > 0

@@ -2,10 +2,10 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import { Boxes, ChevronRight, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
 import type { Network } from "@gen/flavor/v1/network_pb";
 import { ActivationOutcome, type ActivateWorkspaceResponse, type Workspace } from "@gen/flavor/v1/workspaces_pb";
-import { stateLabel } from "@/lib/networkState";
+import { NetworkMark } from "../networks/NetworkMark";
+import { StateBadge } from "../networks/StateBadge";
 import {
   activateWorkspace,
   createWorkspace,
@@ -19,6 +19,8 @@ import { providerName } from "../networks/format";
 import type { Tone } from "../overview/summary";
 import { cn } from "@/lib/cn";
 import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
+import { ProgressRing } from "@/ui/ProgressRing";
+import { isLive } from "../networks/format";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { Card } from "@/ui/card";
@@ -35,14 +37,6 @@ const toneDot: Record<Tone, string> = {
   warn: "bg-warning",
   danger: "bg-destructive",
   neutral: "bg-muted-foreground/60",
-};
-
-const stateTone: Partial<Record<S, Tone>> = {
-  [S.CONNECTED]: "ok",
-  [S.DEGRADED]: "warn",
-  [S.AUTHENTICATING]: "warn",
-  [S.AWAITING_APPROVAL]: "warn",
-  [S.ERROR]: "danger",
 };
 
 const outcomes: Record<ActivationOutcome, [string, Tone]> = {
@@ -75,7 +69,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Workspaces</h1>
+          <h1>Workspaces</h1>
           <p className="text-sm text-muted-foreground">Group networks by task and connect them in one step.</p>
         </div>
         <Button disabled={!canMutate} onClick={() => setEditing("new")}>
@@ -99,7 +93,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
           {networks.size === 0 && <p className="text-xs text-muted-foreground">Add a network first.</p>}
         </Card>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-5">
           {list.map((ws, i) => {
             const active = ws.id === activeWorkspaceId;
             const members = ws.networkIds.map((id) => networks.get(id)).filter((n): n is Network => n !== undefined);
@@ -111,20 +105,24 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
                 transition={{ delay: i * 0.04, duration: 0.18 }}
               >
                 <Card
-                  className={cn("gap-0 overflow-hidden py-0", active && "border-primary/60 ring-1 ring-primary/20")}
+                  spotlight="var(--ui-net-1)"
+                  className="grid gap-0 overflow-hidden py-0 @3xl:grid-cols-[minmax(20rem,2fr)_3fr]"
                 >
-                  <div className="flex flex-wrap items-start gap-3 px-4 py-3">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <h2 className="truncate text-sm font-semibold">{ws.name}</h2>
-                        {active && <Badge>Active</Badge>}
+                  <div className={cn("flex min-w-0 flex-col justify-center gap-6 p-6", active ? "bg-linear-to-br from-accent to-primary/5" : "bg-muted/40")}>
+                    <div className="flex items-center gap-5">
+                      {members.length > 0 && <ProgressRing value={members.filter((n) => isLive(n.state)).length} total={members.length} />}
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <h2 className="truncate text-lg font-semibold">{ws.name}</h2>
+                          {active && <Badge>Active</Badge>}
+                        </div>
+                        {ws.description && <p className="text-sm text-muted-foreground">{ws.description}</p>}
+                        {members.length > 0 && (
+                          <p className="text-xs text-muted-foreground">{memberSummary(ws, networks)}</p>
+                        )}
                       </div>
-                      {ws.description && <p className="text-sm text-muted-foreground">{ws.description}</p>}
-                      {members.length > 0 && (
-                        <p className="text-xs text-muted-foreground">{memberSummary(ws, networks)}</p>
-                      )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
                       {active && (
                         <Button
                           size="sm"
@@ -163,19 +161,19 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
                     </div>
                   </div>
                   {members.length > 0 ? (
-                    <ul aria-label={`Networks in ${ws.name}`}>
+                    <ul className="flex flex-col justify-center gap-2 p-5" aria-label={`Networks in ${ws.name}`}>
                       {members.map((n) => (
-                        <li key={n.id} className="border-t border-border">
+                        <li key={n.id}>
                           <button
                             type="button"
                             onClick={() => onOpenNetwork(n.id)}
-                            className="group flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+                            className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
                           >
-                            <Swatch color={networkColorVar(colors.get(n.id))} />
+                            <NetworkMark index={colors.get(n.id)} />
                             <span className="min-w-0 flex-1 truncate text-sm">{n.displayName}</span>
-                            <ToneLabel tone={stateTone[n.state] ?? "neutral"}>{stateLabel(n.state)}</ToneLabel>
+                            <StateBadge state={n.state} />
                             <ChevronRight
-                              className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1"
                               aria-hidden="true"
                             />
                           </button>

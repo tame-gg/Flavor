@@ -4,6 +4,7 @@ import "./index.css";
 import { MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { macAppStore } from "./lib/platform";
 import { App } from "./app/App";
 import { UpdatePrompt } from "./app/UpdatePrompt";
 import { DaemonSyncController } from "./app/sync/controller";
@@ -24,7 +25,7 @@ createRoot(document.getElementById("root")!).render(
       <DaemonContext.Provider value={controller}>
         <App />
         <Toaster position="bottom-right" />
-        <UpdatePrompt />
+        {!macAppStore && <UpdatePrompt />}
       </DaemonContext.Provider>
     </MotionConfig>
   </StrictMode>,

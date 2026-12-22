@@ -8,7 +8,7 @@ license.workspace = true
 flavor-proto = { path = "../flavor-proto" }
 connectrpc = { version = "=0.9.1", default-features = false, features = ["client", "json"] }
 buffa = "0.9"
-base64 = "0.22"
+base64 = "0.23"
 http = "1"
 
 [dev-dependencies]

@@ -292,9 +292,9 @@ export function DeviceDetails({ deviceKey, onClose, onInspect, onOpenNetwork, ca
 
 function Header({ title, onClose, children }: { title: string; onClose: () => void; children?: ReactNode }) {
   return (
-    <header className="flex items-start gap-3 border-b border-border py-3 pr-2 pl-4">
+    <header className="flex items-start gap-3 border-b bg-linear-to-br from-accent to-card p-6">
       <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-        <h2 className="text-sm font-semibold wrap-anywhere">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight wrap-anywhere">{title}</h2>
         {children}
       </div>
       <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close device details">

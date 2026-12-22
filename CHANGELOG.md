@@ -4,8 +4,14 @@ All notable changes to Flavor are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- A first-launch setup in the desktop app. It opens with an animated welcome, then walks you through choosing Tailscale or Headscale, naming the network and connecting. It appears until you add a network or choose **Set up later**, even if networks already exist.
+- A build for the Mac App Store. It runs in the App Sandbox, starts its own bundled `flavord` and leaves updates to the App Store.
+
 ### Changed
 
+- The desktop app is redesigned again, with navigation along the top instead of a sidebar, an animated globe on the Overview, a device grid with a details drawer, and a traffic graph that switches between download and upload. The app icon and logo are new.
 - The embedded Tailscale client is now v1.106.3 (was v1.90.9). Connections to devices that also run 1.106 or newer use its hybrid post-quantum (ML-KEM-768) WireGuard handshake; older devices keep the classic one. Headscale must be 0.29.8 or newer for this.
 
 ### Fixed

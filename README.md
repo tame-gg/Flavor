@@ -1,6 +1,6 @@
-<div align="center">
+<a href="https://tame.gg/projects/flavor"><img src="assets/readme/banner.svg" width="100%" alt="Flavor: every tailnet connected, side by side. One computer linked to its work, home and lab networks at the same time."></a>
 
-<img src="assets/logo.svg" width="72" height="72" alt="">
+<div align="center">
 
 # Flavor
 

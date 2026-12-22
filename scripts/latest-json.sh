@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Writes DIR/latest.json, the Tauri updater manifest for the signed desktop bundles in DIR:
-# flavor-VERSION-darwin-ARCH.app.tar.gz and flavor-VERSION-windows-ARCH-setup.exe, each with its .sig.
-# The URLs point at https://cdn.tame.gg/flavor-desktop/VERSION/<file>, where cdn-publish.yml
-# uploads the files once the release is published. Linux has no updater bundle.
-
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 version="${1:?usage: scripts/latest-json.sh VERSION DIR}"
@@ -13,7 +8,6 @@ dir="${2:?usage: scripts/latest-json.sh VERSION DIR}"
 channel="$("$ROOT/scripts/updater-channel.sh" "$version")"
 cdn="https://cdn.tame.gg/$channel/$version"
 
-# The updater compares this against the running app's version; a mismatch would offer the same build forever.
 conf="$(jq -r .version "$ROOT/desktop/src-tauri/tauri.conf.json")"
 [ "$conf" = "$version" ] || { echo "version $version does not match tauri.conf.json ($conf)" >&2; exit 1; }
 
@@ -35,7 +29,6 @@ for sig in "$dir"/*.sig; do
 		arm64) arch=aarch64 ;;
 		*) echo "unknown arch in $file" >&2; exit 1 ;;
 	esac
-	# Served under {os}-{arch}-{installer}, and under the bare {os}-{arch} for clients that don't name one.
 	platforms="$(jq --arg os "$os-$arch" --arg key "$os-$arch-$installer" --arg url "$cdn/$file" --arg signature "$(tr -d '[:space:]' < "$sig")" '
 		if has($key) or has($os) then error("two updater bundles for \($os)") else . end
 		| .[$key] = {signature: $signature, url: $url} | .[$os] = .[$key]' <<<"$platforms")"

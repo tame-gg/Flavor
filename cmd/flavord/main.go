@@ -69,6 +69,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if os.Getenv("FLAVOR_EMBEDDED") == "1" {
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			stop()
+		}()
+	}
 	err = app.Run(ctx, app.Options{RuntimeOverride: *runtimeDir, SecretMode: mode, Log: log, ExperimentalDNS: *experimentalDNS, SyntheticHelper: *syntheticHelper})
 	if errors.Is(err, app.ErrAlreadyRunning) {
 		log.Error(err.Error())

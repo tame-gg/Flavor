@@ -14,6 +14,14 @@ describe("device list keyboard cursor", () => {
     expect(moveCursor("End", 0, 3)).toBe(2);
   });
 
+  it("navigates columns and the last partial row", () => {
+    expect(moveCursor("ArrowDown", 1, 7, 3)).toBe(4);
+    expect(moveCursor("ArrowDown", 4, 7, 3)).toBe(6);
+    expect(moveCursor("ArrowUp", 6, 7, 3)).toBe(3);
+    expect(moveCursor("ArrowLeft", 0, 7, 3)).toBe(0);
+    expect(moveCursor("ArrowRight", 5, 7, 3)).toBe(6);
+  });
+
   it("ignores other keys and empty lists", () => {
     expect(moveCursor("Enter", 1, 3)).toBeNull();
     expect(moveCursor("ArrowDown", 0, 0)).toBeNull();

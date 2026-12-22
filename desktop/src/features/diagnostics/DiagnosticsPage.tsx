@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn";
 import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
 import { Alert, AlertDescription, AlertTitle } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { ProgressRing } from "@/ui/ProgressRing";
 import { Card } from "@/ui/card";
 import { Skeleton } from "@/ui/skeleton";
 import {
@@ -68,17 +69,22 @@ export function DiagnosticsPage() {
       );
   };
 
+  const system = result ? systemChecks(result.response) : [];
   const networkChecks = result?.response.checks.filter((c) => isNetworkCheck(c.name)) ?? [];
+
+  const checks = [...system, ...networkChecks];
+  const passed = checks.filter((c) => checkTone(c.status) === "ok").length;
+  const issues = checks.length - passed;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+          <h1 ref={heading} tabIndex={-1} className="outline-none">
             Diagnostics
           </h1>
           <p className="text-sm text-muted-foreground">
-            A safe summary of the daemon and each network, without keys or sign-in links.
+            Check the daemon, keyring and network connections.
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -87,9 +93,8 @@ export function DiagnosticsPage() {
             Copy report
           </Button>
           <Button
-            variant="outline"
             size="sm"
-            disabled={status !== "ready"}
+            disabled={status !== "ready" || run.pending}
             aria-busy={run.pending || undefined}
             onClick={() => void refresh()}
           >
@@ -125,17 +130,26 @@ export function DiagnosticsPage() {
       )}
 
       {result ? (
-        <>
-          <CheckSection
-            title="System"
-            meta={`Last run ${result.at.toLocaleTimeString()}`}
-            rows={systemChecks(result.response)}
-            names={names}
-          />
-          {networkChecks.length > 0 && (
-            <CheckSection title="Networks" rows={networkChecks} names={names} colors={colors} />
-          )}
-        </>
+        <div className="grid items-start gap-6 @3xl:grid-cols-[16rem_1fr]">
+          <Card spotlight="var(--ui-net-1)" className="items-center gap-4 bg-linear-to-b from-card to-accent/60 p-6 text-center">
+            <ProgressRing value={passed} total={checks.length} />
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">{issues ? `${issues} ${issues === 1 ? "issue" : "issues"} found` : "All checks passed"}</h2>
+              <p className="text-xs text-muted-foreground">Last run {result.at.toLocaleTimeString()}</p>
+            </div>
+            <div className="flex w-full gap-1" aria-hidden="true">
+              {checks.map((check) => (
+                <span key={check.name} className={cn("h-2 flex-1 rounded-full bg-current", toneStyle[checkTone(check.status)][1])} />
+              ))}
+            </div>
+          </Card>
+          <div className="flex min-w-0 flex-col gap-5">
+            <CheckSection title="System" rows={system} names={names} />
+            {networkChecks.length > 0 && (
+              <CheckSection title="Networks" rows={networkChecks} names={names} colors={colors} />
+            )}
+          </div>
+        </div>
       ) : run.error ? null : run.pending || status === "ready" ? (
         <ChecksSkeleton />
       ) : (
@@ -151,13 +165,11 @@ export function DiagnosticsPage() {
 
 function CheckSection({
   title,
-  meta,
   rows,
   names,
   colors,
 }: {
   title: string;
-  meta?: string;
   rows: CheckRow[];
   names: Map<string, string>;
   colors?: Map<string, number>;
@@ -165,12 +177,7 @@ function CheckSection({
   const id = `checks-${title.toLowerCase()}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id={id} className="text-sm font-medium text-muted-foreground">
-          {title}
-        </h2>
-        {meta && <span className="text-xs text-muted-foreground tabular-nums">{meta}</span>}
-      </div>
+      <h2 id={id} className="text-base font-semibold tracking-tight">{title}</h2>
       <Card className="gap-0 py-0">
         <ul>
           {rows.map((c, i) => {
@@ -198,17 +205,17 @@ function CheckItem({ check, index, label, color }: { check: CheckRow; index: num
     <motion.li
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.18 }}
+      transition={{ delay: Math.min(index, 5) * 0.04, duration: 0.18 }}
       className="flex items-start gap-3 border-t border-border px-4 py-3 first:border-t-0"
     >
-      <Icon className={cn("mt-0.5 size-4 shrink-0", toneClass)} aria-hidden="true" />
+      <Icon className={cn("size-9 shrink-0 rounded-lg bg-muted p-2", toneClass)} aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2">
           {color && (
             <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: color }} aria-hidden="true" />
           )}
           <span className="truncate text-sm font-medium">{label}</span>
-          <span className={cn("ml-auto shrink-0 text-xs font-medium", toneClass)}>
+          <span className={cn("ml-auto shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium", toneClass)}>
             {statusLabel(check.status)}
           </span>
         </div>

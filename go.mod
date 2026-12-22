@@ -3,7 +3,7 @@ module git.lunarlabs.dev/flavor/flavor
 go 1.27.4
 
 require (
-	connectrpc.com/connect v1.21.0
+	connectrpc.com/connect v1.21.1
 	github.com/dustin/go-humanize v1.0.1
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/jsimonetti/rtnetlink v1.4.2

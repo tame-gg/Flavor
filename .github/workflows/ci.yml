@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: go.mod
-      - uses: bufbuild/buf-action@8c6a16e16f12ba20b6470afa9c2ba9b5ba8c97c3
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6
         with:
           version: "1.47.2"
           setup_only: true
@@ -35,7 +35,6 @@ jobs:
           ./scripts/go.sh vet ./...
           ./scripts/go.sh test ./...
 
-  # macOS and Windows ARM bill 10x and 2x, so they only run on v* tags and manual runs.
   go-macos:
     if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     strategy:

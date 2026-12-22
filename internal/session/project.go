@@ -119,7 +119,6 @@ func routes(p *ipnstate.PeerStatus) []netip.Prefix {
 	return out
 }
 
-// statusApprovedRoutes is approvedRoutes for a node seen through ipnstate.
 func statusApprovedRoutes(self *ipnstate.PeerStatus) []netip.Prefix {
 	var allowed []netip.Prefix
 	if self.AllowedIPs != nil {

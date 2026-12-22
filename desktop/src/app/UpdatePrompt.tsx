@@ -36,8 +36,6 @@ async function install(version: string) {
   }
 }
 
-// The desktop shell checks for updates on launch and every six hours in release builds.
-// This only offers the one it found; installing restarts the app.
 export function UpdatePrompt() {
   useEffect(() => {
     let live = true;

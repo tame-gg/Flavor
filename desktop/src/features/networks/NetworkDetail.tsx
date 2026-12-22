@@ -85,7 +85,7 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
   const active = isActive(n.state);
   const live = isLive(n.state);
   const offline = status === "unavailable";
-  const color = networkColorVar(networkColorIndex(networks.values()).get(n.id));
+  const index = networkColorIndex(networks.values()).get(n.id);
   const toggle = useAction(() =>
     (active ? disconnectNetwork(n.id) : connectNetwork(n.id)).catch((e) =>
       fail(`Could not ${active ? "disconnect" : "connect"} ${n.displayName}`, e),
@@ -102,9 +102,9 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
       className="flex min-w-0 flex-col gap-4"
     >
       <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-        <span className="size-2.5 rounded-[3px]" style={{ background: color }} aria-hidden="true" />
+        <span className="row-span-2 h-full w-1 rounded-full" style={{ background: networkColorVar(index) }} />
         <div className="flex min-w-0 items-center gap-2">
-          <h2 id="network-title" className="truncate text-base font-semibold">
+          <h2 id="network-title" className="truncate text-xl font-semibold tracking-tight">
             {n.displayName}
           </h2>
           <StateBadge state={n.state} />
@@ -164,37 +164,41 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
           {(n.state === S.AUTHENTICATING || n.state === S.DISCONNECTED || n.state === S.ERROR) && (
             <EnrollPanel network={n} />
           )}
-          {live && <TrafficPanel network={n} color={color} />}
-          <Callout
-            icon={Monitor}
-            title="Devices"
-            action={
-              deviceCount > 0 && (
-                <Button size="sm" variant="outline" onClick={onShowDevices}>
-                  View devices
-                  <ArrowRight />
-                </Button>
-              )
-            }
-          >
-            {deviceSummary(deviceCount, active)}
-          </Callout>
-          <Card className="gap-0 py-0">
-            <h3 className="px-4 py-3 text-sm font-medium">Details</h3>
-            <dl>
-              <Detail term="Provider">{providerName(n.provider)}</Detail>
-              <Detail term="Control server">{controlHost(n)}</Detail>
-              <Detail term="Device name" mono>
-                {n.nodeHostname}
-              </Detail>
-              <Detail term="Network ID" mono>
-                {n.id}
-              </Detail>
-            </dl>
-          </Card>
+          <div className={cn("grid items-start gap-4", live && "@3xl:grid-cols-[1.3fr_1fr]")}>
+            {live && <TrafficPanel network={n} color={networkColorVar(index)} />}
+            <div className="flex min-w-0 flex-col gap-4">
+              <Callout
+                icon={Monitor}
+                title="Devices"
+                action={
+                  deviceCount > 0 && (
+                    <Button size="sm" variant="outline" onClick={onShowDevices}>
+                      View devices
+                      <ArrowRight />
+                    </Button>
+                  )
+                }
+              >
+                {deviceSummary(deviceCount, active)}
+              </Callout>
+              <Card className="gap-0 py-0">
+                <h3 className="px-4 py-3 text-sm font-medium">Details</h3>
+                <dl>
+                  <Detail term="Provider">{providerName(n.provider)}</Detail>
+                  <Detail term="Control server">{controlHost(n)}</Detail>
+                  <Detail term="Device name" mono>
+                    {n.nodeHostname}
+                  </Detail>
+                  <Detail term="Network ID" mono>
+                    {n.id}
+                  </Detail>
+                </dl>
+              </Card>
+            </div>
+          </div>
         </TabsContent>
 
-        <TabsContent value="routes" className="flex flex-col gap-4">
+        <TabsContent value="routes" className="grid items-start gap-4 @4xl:grid-cols-2">
           {!live ? (
             <NotLive>
               Connect {n.displayName} to use its subnet routes or offer this computer as an exit node.
@@ -219,7 +223,7 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
           )}
         </TabsContent>
 
-        <TabsContent value="settings" className="flex flex-col gap-4">
+        <TabsContent value="settings" className="grid items-start gap-4 @4xl:grid-cols-2">
           <Preferences network={n} />
           <Callout
             icon={Trash2}
@@ -318,11 +322,11 @@ function Panel({ title, description, children }: { title: string; description: s
 
 function TrafficPanel({ network: n, color }: { network: Network; color: string }) {
   const traffic = useTraffic();
-  if (!traffic) return null;
+  if (!traffic) return <Card className="p-5 text-muted-foreground">Traffic stats are unavailable for this daemon.</Card>;
   return (
-    <Panel title="Traffic" description="Download and upload rates over the last 2 minutes.">
-      <ThroughputChart series={[{ id: n.id, name: n.displayName, color, samples: traffic.get(n.id) ?? [] }]} />
-    </Panel>
+    <Card className="min-w-0 gap-0 py-0">
+      <ThroughputChart title="Traffic" series={[{ id: n.id, name: n.displayName, color, samples: traffic.get(n.id) ?? [] }]} />
+    </Card>
   );
 }
 

@@ -1,7 +1,5 @@
 name: cdn-publish
 
-# Pushes a release's desktop updater files to the CDN only once the release is published, so a tag build
-# (which stops at a draft) never reaches the desktop app on its own.
 on:
   release:
     types: [published]
@@ -18,7 +16,6 @@ on:
 permissions:
   contents: read
 
-# Two runs racing each other could leave latest.json pointing at the older release.
 concurrency:
   group: cdn-publish
   cancel-in-progress: false
@@ -51,19 +48,16 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
-          # workflow_dispatch can name any tag; refuse drafts so the CDN never runs ahead of the release.
           state="$(gh release view "$TAG" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')"
           if [ "${state% *}" != false ]; then
             echo "::error::release $TAG is still a draft. Publish it first."
             exit 1
           fi
-          # Prereleases stay off the CDN so they never reach the desktop app through latest.json.
           if [ "${state#* }" != false ] && [ "$CHANNEL" != flavor-desktop-test ]; then
             echo "::notice::release $TAG is a prerelease, skipping the CDN upload."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Only the updater files; the Linux tarballs, zips and SBOMs never go to the CDN.
           gh release download "$TAG" --dir release --pattern latest.json --pattern '*.sig' --pattern '*.app.tar.gz' --pattern '*-setup.exe'
           if [ ! -f release/latest.json ]; then
             echo "::error::release $TAG has no latest.json asset"
@@ -74,13 +68,11 @@ jobs:
             echo "::error::latest.json version '$got' does not match tag $TAG"
             exit 1
           fi
-          # Stage exactly what latest.json references, each with its .sig.
           mkdir -p "stage/$CHANNEL/$version"
           prefix="https://cdn.tame.gg/$CHANNEL/$version/"
           count=0
           while IFS=$'\t' read -r key url signature; do
             file="${url#"$prefix"}"
-            # Plain names only: no percent-encoding to undo, no path tricks.
             if [ "$file" = "$url" ] || [[ ! "$file" =~ ^[A-Za-z0-9._-]+$ ]]; then
               echo "::error::$key points at $url, expected ${prefix}<file>"
               exit 1
@@ -114,18 +106,14 @@ jobs:
           sparse-checkout: desktop/src-tauri/tauri.conf.json
           sparse-checkout-cone-mode: false
 
-      # Checks every staged bundle against the updater pubkey the app ships with, so a bad signature never
-      # reaches the CDN (the app would refuse the update anyway, but only after downloading it).
       - name: verify updater signatures
         if: steps.fetch.outputs.skip != 'true'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq minisign
-          # Tauri stores the minisign public key file and each .sig base64-encoded; decode them to minisign format.
           mkdir -p minisign
           jq -er '.plugins.updater.pubkey' src/desktop/src-tauri/tauri.conf.json | base64 -d > minisign/flavor.pub
-          # Pin the key ID (bytes 2-9 of the key, little-endian), not the untrusted comment line.
           key_id="$(sed -n 2p minisign/flavor.pub | base64 -d | od -An -tx1 -j2 -N8 | tr -d ' \n' | fold -w2 | tac | tr -d '\n' | tr a-f A-F)"
           if [ "$key_id" != "2E3077ABBBF5DEF4" ]; then
             echo "::error::updater pubkey in tauri.conf.json has key ID '$key_id', expected 2E3077ABBBF5DEF4"
@@ -148,7 +136,6 @@ jobs:
             exit 1
           fi
 
-      # Versioned files go up first and latest.json last, so the app never sees it point at missing files.
       - name: upload to CDN
         if: steps.fetch.outputs.skip != 'true'
         env:
@@ -165,9 +152,7 @@ jobs:
           mkdir -p -m 700 ~/.ssh
           trap 'rm -f ~/.ssh/cdn_key' EXIT
           (umask 077 && printf '%s\n' "$CDN_SSH_KEY" > ~/.ssh/cdn_key)
-          # Pinned host keys from the secret; no ssh-keyscan, so a spoofed host can't slip in.
           printf '%s\n' "$CDN_KNOWN_HOSTS" > ~/.ssh/cdn_known_hosts
           ssh="ssh -p 22 -i $HOME/.ssh/cdn_key -o UserKnownHostsFile=$HOME/.ssh/cdn_known_hosts -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes"
-          # CDN_PATH is the updates root. Staging flavor-desktop/<version>/ lets rsync create the nested dirs without a remote shell.
           rsync -O -rtv -e "$ssh" --chmod=D755,F644 stage/ "cdn-ci@$CDN_HOST:${CDN_PATH%/}/"
           rsync -O -tv -e "$ssh" --chmod=D755,F644 latest.json "cdn-ci@$CDN_HOST:${CDN_PATH%/}/$CHANNEL/latest.json"

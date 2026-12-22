@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="mist" x1="0" y1="0" x2=".82" y2="1">
+      <stop stop-color="#3fbaff" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#6bc6ff" stop-opacity=".25"/>
+      <stop offset=".65" stop-color="#619aff" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#4b90ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="0" y1=".85" x2=".86" y2=".12">
+      <stop stop-color="#265cff"/>
+      <stop offset=".2" stop-color="#5aa7ff"/>
+      <stop offset=".28" stop-color="#a5e8ff"/>
+      <stop offset=".43" stop-color="#efffff" stop-opacity=".38"/>
+      <stop offset=".52" stop-color="#8af4ff" stop-opacity=".8"/>
+      <stop offset=".69" stop-color="#1689ff" stop-opacity=".6"/>
+      <stop offset=".96" stop-color="#77dcff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1=".72" x2=".82" y2=".32">
+      <stop stop-color="#1948e9"/>
+      <stop offset=".32" stop-color="#388eff"/>
+      <stop offset=".45" stop-color="#78dcff"/>
+      <stop offset=".58" stop-color="#d7fbff" stop-opacity=".84"/>
+      <stop offset=".86" stop-color="#90d6ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1=".7" x2=".8" y2=".27">
+      <stop stop-color="#2454fe" stop-opacity=".38"/>
+      <stop offset=".21" stop-color="#123de0"/>
+      <stop offset=".47" stop-color="#428fff"/>
+      <stop offset=".7" stop-color="#77cfff"/>
+      <stop offset="1" stop-color="#deffff" stop-opacity=".18"/>
+    </linearGradient>
+    <g id="wave" stroke="white" stroke-opacity=".52" stroke-width="1.5">
+      <path d="M-20 16C254 182 95 605 604 868H-20Z" fill="url(#mist)" stroke="none"/>
+      <path d="M-20 174C172 292 191 594 541 852H-20Z" fill="url(#silk)"/>
+      <path d="M-20 272C182 386 144 676 688 872H-20Z" fill="url(#fold)"/>
+      <path d="M-20 449C254 499 78 778 536 845H-20Z" fill="url(#edge)"/>
+      <path d="M-20 587C156 611 208 787 463 834H-20Z" fill="url(#silk)" opacity=".7"/>
+    </g>
+  </defs>
+  <use href="#wave"/>
+  <use href="#wave" transform="translate(1200 -42) scale(-1.04 1.08)"/>
+</svg>

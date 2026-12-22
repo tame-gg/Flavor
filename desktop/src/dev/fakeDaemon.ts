@@ -216,6 +216,7 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
             severity: ConflictSeverity.AMBIGUOUS,
             scope: ConflictScope.CROSS_NETWORK,
             value: "100.64.0.14",
+            preferredNetworkId: preferences.get("100.64.0.14"),
             members: [
               { network: ref(networks[0]), device: deviceAt(0, "3") },
               { network: ref(networks[1]), device: deviceAt(1, "2") },

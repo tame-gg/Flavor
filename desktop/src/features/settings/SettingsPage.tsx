@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, CircleAlert, TriangleAlert } from "lucide-react";
+import { macAppStore } from "@/lib/platform";
 import { appVersion, runDiagnostics } from "../../lib/api/daemon";
 import type { CloseBehavior, LoadedSettings, Settings, Theme } from "../../lib/api/types";
 import { useDaemon } from "../../app/sync/useDaemon";
@@ -43,10 +44,8 @@ export function SettingsPage({ settings, error, onChange }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Preferences for this desktop app. Each network has its own settings on the Networks page.
-        </p>
+        <h1>Settings</h1>
+        <p className="text-sm text-muted-foreground">Choose how Flavor looks and runs on this device.</p>
       </header>
 
       {settings.warning && (
@@ -63,109 +62,132 @@ export function SettingsPage({ settings, error, onChange }: Props) {
         </Alert>
       )}
 
-      <Section id="appearance" title="Appearance">
-        <Card className="gap-4 p-4">
-          <Heading id="theme" title="Theme" hint="System follows your operating system's light or dark setting." />
-          <RadioGroup
-            aria-labelledby="theme"
-            value={settings.theme}
-            onValueChange={(v) => onChange({ ...settings, theme: v as Theme })}
-            className="flex flex-wrap gap-6"
-          >
-            {themes.map(([value, label]) => (
-              <div key={value} className="flex items-center gap-2">
-                <RadioGroupItem id={`theme-${value}`} value={value} />
-                <Label htmlFor={`theme-${value}`} className="font-normal">
-                  {label}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </Card>
-      </Section>
-
-      <Section id="behaviour" title="Behaviour">
-        <Card className="gap-4 p-4">
-          <Heading
-            id="closing"
-            title="When the window closes"
-            hint="Networks stay connected either way. The Flavor daemon keeps running in the background."
-          />
-          <RadioGroup
-            aria-labelledby="closing"
-            value={settings.closeBehavior}
-            onValueChange={(v) => onChange({ ...settings, closeBehavior: v as CloseBehavior })}
-            className="gap-4"
-          >
-            {closeOptions.map(([value, label, hint]) => (
-              <div key={value} className="flex items-start gap-3">
-                <RadioGroupItem
-                  id={`close-${value}`}
-                  value={value}
-                  aria-describedby={`close-${value}-hint`}
-                  className="mt-0.5"
-                />
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor={`close-${value}`} className="font-normal">
-                    {label}
+      <div className="grid items-start gap-6 @4xl:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col gap-6">
+          <Section id="appearance" title="Appearance">
+            <Card className="gap-4 p-4">
+              <Heading id="theme" title="Theme" hint="System matches the appearance of your device." />
+              <RadioGroup
+                aria-labelledby="theme"
+                value={settings.theme}
+                onValueChange={(v) => onChange({ ...settings, theme: v as Theme })}
+                className="grid grid-cols-3 gap-3"
+              >
+                {themes.map(([value, label]) => (
+                  <Label
+                    key={value}
+                    htmlFor={`theme-${value}`}
+                    className="group flex cursor-pointer flex-col items-stretch gap-3 rounded-lg border p-2 transition-colors hover:bg-muted has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/50"
+                  >
+                    <span className={`theme-preview ${value}`} aria-hidden="true" />
+                    <span className="flex items-center gap-2 px-1 pb-1">
+                      <RadioGroupItem id={`theme-${value}`} value={value} />
+                      {label}
+                    </span>
                   </Label>
-                  <p id={`close-${value}-hint`} className="text-xs text-muted-foreground">
-                    {hint}
-                  </p>
+                ))}
+              </RadioGroup>
+            </Card>
+          </Section>
+
+          <Section id="behaviour" title="Behaviour">
+            <Card className="gap-4 p-4">
+              <Heading
+                id="closing"
+                title="When the window closes"
+                hint={
+                  macAppStore
+                    ? "Quitting Flavor disconnects all networks."
+                    : "Networks stay connected while the Flavor daemon runs."
+                }
+              />
+              <RadioGroup
+                aria-labelledby="closing"
+                value={settings.closeBehavior}
+                onValueChange={(v) => onChange({ ...settings, closeBehavior: v as CloseBehavior })}
+                className="gap-4"
+              >
+                {closeOptions.map(([value, label, hint]) => (
+                  <div key={value} className="flex items-start gap-3">
+                    <RadioGroupItem
+                      id={`close-${value}`}
+                      value={value}
+                      aria-describedby={`close-${value}-hint`}
+                      className="mt-0.5"
+                    />
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor={`close-${value}`} className="font-normal">
+                        {label}
+                      </Label>
+                      <p id={`close-${value}-hint`} className="text-xs text-muted-foreground">
+                        {hint}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </RadioGroup>
+            </Card>
+          </Section>
+        </div>
+        <div className="flex flex-col gap-6">
+          {!macAppStore && (
+            <Section id="updates" title="Updates">
+              <Card className="gap-4 p-4">
+                <div className="flex items-start gap-3">
+                  <Switch
+                    id="update-checks"
+                    checked={settings.updateChecks}
+                    onCheckedChange={(on) => onChange({ ...settings, updateChecks: on })}
+                    aria-describedby="update-checks-hint"
+                    className="mt-0.5"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="update-checks" className="font-normal">
+                      Check for updates automatically
+                    </Label>
+                    <p id="update-checks-hint" className="text-xs text-muted-foreground">
+                      On macOS and Windows, Flavor checks cdn.tame.gg on launch and every six hours, and asks before
+                      installing. When off, Flavor never contacts it.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </RadioGroup>
-        </Card>
-      </Section>
+              </Card>
+            </Section>
+          )}
 
-      <Section id="updates" title="Updates">
-        <Card className="gap-4 p-4">
-          <div className="flex items-start gap-3">
-            <Switch
-              id="update-checks"
-              checked={settings.updateChecks}
-              onCheckedChange={(on) => onChange({ ...settings, updateChecks: on })}
-              aria-describedby="update-checks-hint"
-              className="mt-0.5"
-            />
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="update-checks" className="font-normal">
-                Check for updates automatically
-              </Label>
-              <p id="update-checks-hint" className="text-xs text-muted-foreground">
-                On macOS and Windows, Flavor checks cdn.tame.gg on launch and every six hours, and asks before installing. When off, Flavor never contacts it.
-              </p>
-            </div>
-          </div>
-        </Card>
-      </Section>
-
-      <Section id="about" title="About">
-        <Card className="gap-0 py-0">
-          <dl>
-            <Fact term="Flavor desktop" mono>
-              {version || <Skeleton className="h-4 w-20" />}
-            </Fact>
-            <Fact term="Daemon" mono>
-              {info
-                ? `${info.daemonVersion}${info.buildCommit ? ` (${info.buildCommit.slice(0, 12)})` : ""}`
-                : "Not connected"}
-            </Fact>
-            <Fact term="Protocol" mono>
-              {info ? `${info.protocolMajor}.${info.protocolMinor}` : "…"}
-            </Fact>
-            <Fact term="Keyring">{keyring === undefined && status === "ready" ? <Skeleton className="h-4 w-40" /> : (keyring ?? "Unknown")}</Fact>
-          </dl>
-          <details className="group border-t border-border px-4 py-3">
-            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
-              Daemon instance
-            </summary>
-            <p className="mt-2 pl-5 font-mono text-xs break-all">{instanceId || "…"}</p>
-          </details>
-        </Card>
-      </Section>
+          <Section id="about" title="About">
+            <Card className="gap-0 py-0">
+              <dl>
+                <Fact term="Flavor desktop" mono>
+                  {version || <Skeleton className="h-4 w-20" />}
+                </Fact>
+                <Fact term="Daemon" mono>
+                  {info
+                    ? `${info.daemonVersion}${info.buildCommit ? ` (${info.buildCommit.slice(0, 12)})` : ""}`
+                    : "Not connected"}
+                </Fact>
+                <Fact term="Protocol" mono>
+                  {info ? `${info.protocolMajor}.${info.protocolMinor}` : "…"}
+                </Fact>
+                <Fact term="Keyring">
+                  {keyring === undefined && status === "ready" ? (
+                    <Skeleton className="h-4 w-40" />
+                  ) : (
+                    (keyring ?? "Unknown")
+                  )}
+                </Fact>
+              </dl>
+              <details className="group border-t border-border px-4 py-3">
+                <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+                  Daemon instance
+                </summary>
+                <p className="mt-2 pl-5 font-mono text-xs break-all">{instanceId || "…"}</p>
+              </details>
+            </Card>
+          </Section>
+        </div>
+      </div>
     </div>
   );
 }
@@ -173,7 +195,7 @@ export function SettingsPage({ settings, error, onChange }: Props) {
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-sm font-medium text-muted-foreground">
+      <h2 id={id} className="text-base font-semibold tracking-tight">
         {title}
       </h2>
       {children}

@@ -20,7 +20,6 @@ for cmd in flavord flavorctl; do
 	CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" ./scripts/go.sh build -trimpath -buildvcs=false -ldflags "$ldflags" -o "$stage/bin/$cmd" "./cmd/$cmd"
 done
 
-# UPDATER=1 also signs Flavor.app.tar.gz for the Tauri updater, using TAURI_SIGNING_PRIVATE_KEY.
 updater=false
 [ "${UPDATER:-0}" = 1 ] && updater=true
 channel="$(./scripts/updater-channel.sh "$version")"

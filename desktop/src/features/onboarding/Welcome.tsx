@@ -1,36 +1,99 @@
-import { Plus } from "lucide-react";
-import { motion } from "motion/react";
-import logo from "../../logo.svg";
+import type { ComponentProps } from "react";
+import { ArrowRight, Cloud, Laptop, Server, Smartphone } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/ui/button";
+import { AddNetworkForm, useAddNetwork } from "../networks/AddNetworkDialog";
+import waves from "./waves.svg";
 
-export function Welcome({ onAdd, onLater }: { onAdd: () => void; onLater: () => void }) {
+type Props = {
+  step: 0 | 1 | 2;
+  onStepChange: (step: 0 | 1 | 2) => void;
+  onLater: () => void;
+  onAdded: ComponentProps<typeof AddNetworkForm>["onAdded"];
+};
+
+const devices = [
+  { Icon: Laptop, x: -184, y: -52, tilt: -10 },
+  { Icon: Smartphone, x: 196, y: 44, tilt: 9 },
+  { Icon: Server, x: -256, y: 48, tilt: 8 },
+  { Icon: Cloud, x: 248, y: -60, tilt: -8 },
+];
+
+export function Welcome({ step, onStepChange, onLater, onAdded }: Props) {
+  const add = useAddNetwork();
+  const reduced = useReducedMotion();
+  const intro = step === 0;
+
   return (
-    <main className="grid h-full place-items-center bg-background p-6 text-foreground">
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-        className="flex w-full max-w-md flex-col items-center gap-6 text-center"
+    <main className="welcome" data-step={step}>
+      <img className="welcome-waves" src={waves} alt="" />
+      <div className="welcome-content">
+        <motion.div
+          layout="position"
+          className="welcome-art"
+          aria-hidden="true"
+          transition={{ type: "spring", stiffness: 180, damping: 24 }}
+        >
+          <div className="welcome-orbits">
+            {[0, 1, 2].map((i) => (
+              <span key={i} />
+            ))}
+            {devices.map(({ Icon, x, y, tilt }, i) => (
+              <motion.div
+                key={x}
+                className="welcome-device"
+                initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+                animate={intro ? { opacity: 1, x, y, scale: 1, rotate: tilt } : { opacity: 0, x: 0, y: 0, scale: 0.5 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 112,
+                  damping: 17,
+                  delay: intro && !reduced ? 0.12 + i * 0.06 : 0,
+                }}
+              >
+                <Icon strokeWidth={1.7} />
+              </motion.div>
+            ))}
+          </div>
+          <motion.div
+            className="welcome-icon"
+            initial={reduced ? false : { opacity: 0, scale: 0.5, rotate: -12 }}
+            animate={{ opacity: 1, scale: intro ? 1 : 0.5, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 180, damping: 18 }}
+          />
+        </motion.div>
+        {intro ? (
+          <div className="welcome-intro">
+            <h1>Welcome to Flavor v2</h1>
+            <p>Connect to multiple Tailscale and Headscale networks at the same time.</p>
+            <Button type="button" autoFocus onClick={() => onStepChange(1)}>
+              Get started <ArrowRight />
+            </Button>
+            <Button variant="ghost" onClick={onLater}>
+              Set up later
+            </Button>
+          </div>
+        ) : (
+          <AddNetworkForm
+            add={add}
+            onboarding={{ step, onStepChange }}
+            onClose={() => onStepChange(0)}
+            onAdded={onAdded}
+          />
+        )}
+      </div>
+      <div
+        className="welcome-progress"
+        role="progressbar"
+        aria-label="Setup step"
+        aria-valuemin={1}
+        aria-valuemax={3}
+        aria-valuenow={step + 1}
       >
-        <img src={logo} alt="" className="size-12" />
-        <div className="flex flex-col gap-2">
-          <h1 className="text-xl font-semibold">Welcome to Flavor</h1>
-          <p className="text-sm text-muted-foreground">
-            Join several Tailscale and Headscale networks at once, each with its own session and device identity, so
-            overlapping addresses never get mixed up.
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button onClick={onAdd}>
-            <Plus aria-hidden="true" />
-            Add network
-          </Button>
-          <Button variant="ghost" onClick={onLater}>
-            Set up later
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">Nothing on this computer changes until you add a network.</p>
-      </motion.div>
+        {[0, 1, 2].map((i) => (
+          <span key={i} data-active={step === i} />
+        ))}
+      </div>
     </main>
   );
 }

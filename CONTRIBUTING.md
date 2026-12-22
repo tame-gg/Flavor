@@ -128,7 +128,7 @@ Publishing a release that is not a prerelease runs `.github/workflows/cdn-publis
 
 Publishing a release that is not a prerelease also runs `.github/workflows/aur-publish.yml`, which publishes `packaging/aur/flavor` and `packaging/aur/flavor-bin` from `main` to the AUR. `packaging/aur/update.sh` sets `pkgver` and the `flavor-bin` checksums from the release assets (it resets `pkgrel` to 1 for a new version and keeps it otherwise), the workflow regenerates `.SRCINFO` in an `archlinux:base-devel` container, then pushes each package that changed. It refuses to go backwards when the AUR already has a newer version. Run it by hand with a tag to republish. It needs `AUR_SSH_PRIVATE_KEY`, and skips the push with a notice if it is unset. The AUR host keys are pinned in the workflow.
 
-To test the Windows update path:
+The release workflow's installer smoke test runs the installer the way the updater does, over an outdated `flavord` and `flavor-netd`, and checks that both are replaced and restarted. It does not cover the download, the signature check or **Restart to update** in the app. To test the whole Windows update path:
 
 1. Tag `v<version>-test.1`, publish its release as a prerelease and install `flavor-<version>-test.1-windows-amd64-setup.exe` on a Windows machine.
 2. Start Flavor and check that `flavord` and `flavor-netd` are running.

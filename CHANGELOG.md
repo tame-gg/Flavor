@@ -17,6 +17,7 @@ All notable changes to Flavor are listed here. The format follows [Keep a Change
 ### Fixed
 
 - In the desktop app, when the window was shorter than the Overview page, the whole window scrolled instead of the page, cutting off the sidebar and the top of the page.
+- On Windows, updating Flavor could leave `flavor-netd` stopped until the next restart if the old program file was still in use. The installer now waits for the file, and starts the previous version again if it cannot replace it.
 
 ## [0.1.0-beta.11] - 2026-10-13
 

@@ -69,17 +69,11 @@ func install() error {
 			return err
 		}
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := copyInstalled(dir); err != nil {
+		if s != nil {
+			return errors.Join(err, s.Start())
+		}
 		return err
-	}
-	for _, name := range installed {
-		src, err := sourceFile(name)
-		if err != nil {
-			return err
-		}
-		if err := copyFile(src, filepath.Join(dir, name)); err != nil {
-			return err
-		}
 	}
 	exe := filepath.Join(dir, installed[0])
 	if s == nil {
@@ -108,6 +102,22 @@ func install() error {
 	return s.Start()
 }
 
+func copyInstalled(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, name := range installed {
+		src, err := sourceFile(name)
+		if err != nil {
+			return err
+		}
+		if err := copyFile(src, filepath.Join(dir, name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func copyFile(src, dst string) error {
 	if same, err := sameFile(src, dst); err != nil || same {
 		return err
@@ -120,7 +130,21 @@ func copyFile(src, dst string) error {
 	if err := os.WriteFile(tmp, b, 0o755); err != nil {
 		return err
 	}
-	return os.Rename(tmp, dst)
+	if err := retryWhileInUse(func() error { return os.Rename(tmp, dst) }); err != nil {
+		return errors.Join(err, os.Remove(tmp))
+	}
+	return nil
+}
+
+func retryWhileInUse(op func() error) error {
+	var err error
+	for range 20 {
+		if err = op(); err == nil {
+			return nil
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return err
 }
 
 func sameFile(a, b string) (bool, error) {
@@ -179,13 +203,13 @@ func uninstall() error {
 	}
 	for _, name := range append(installed, "flavor-netd.log") {
 		path := filepath.Join(dir, name)
-		for i := 0; i < 20; i++ {
-			if err = os.Remove(path); err == nil || errors.Is(err, os.ErrNotExist) {
-				break
+		err := retryWhileInUse(func() error {
+			if err := os.Remove(path); !errors.Is(err, os.ErrNotExist) {
+				return err
 			}
-			time.Sleep(500 * time.Millisecond)
-		}
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil
+		})
+		if err != nil {
 			return err
 		}
 	}

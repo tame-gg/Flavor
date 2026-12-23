@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	connectrpc.com/connect v1.21.1
 	github.com/dustin/go-humanize v1.1.0
-	github.com/godbus/dbus/v5 v5.2.2
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/jsimonetti/rtnetlink v1.4.2
 	github.com/oklog/ulid/v2 v2.1.0
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55

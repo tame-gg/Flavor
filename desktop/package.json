@@ -13,7 +13,7 @@
     "@bufbuild/protobuf": "2.16.0",
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@tanstack/react-virtual": "3.14.13",
+    "@tanstack/react-virtual": "3.15.4",
     "@tauri-apps/api": "2.12.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

@@ -18,7 +18,7 @@ require (
 	google.golang.org/protobuf v1.36.12
 	gvisor.dev/gvisor v0.0.0-20261117040555-0303b2605d5e
 	modernc.org/sqlite v1.64.0
-	tailscale.com v1.106.5
+	tailscale.com v1.106.7
 )
 
 require (

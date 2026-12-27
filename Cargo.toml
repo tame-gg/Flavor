@@ -7,9 +7,13 @@ members = [
 ]
 
 [workspace.package]
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 license = "MIT"
 
 [profile.release]
 strip = "symbols"
+
+# Stripping proc macros breaks dyld loading on macOS 27.
+[profile.release.build-override]
+strip = false

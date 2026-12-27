@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, CircleAlert, TriangleAlert } from "lucide-react";
-import { macAppStore } from "@/lib/platform";
-import { appVersion, runDiagnostics } from "../../lib/api/daemon";
+import { isMac, macAppStore } from "@/lib/platform";
+import { appVersion, installUpdate, runDiagnostics } from "../../lib/api/daemon";
 import type { CloseBehavior, LoadedSettings, Settings, Theme } from "../../lib/api/types";
 import { useDaemon } from "../../app/sync/useDaemon";
 import { keyringLabel } from "../diagnostics/checks";
@@ -27,6 +27,7 @@ const closeOptions: [CloseBehavior, string, string][] = [
 
 export function SettingsPage({ settings, error, onChange }: Props) {
   const { info, instanceId, status } = useDaemon();
+  const [checkError, setCheckError] = useState("");
   const [version, setVersion] = useState("");
   const [keyring, setKeyring] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -146,11 +147,18 @@ export function SettingsPage({ settings, error, onChange }: Props) {
                       Check for updates automatically
                     </Label>
                     <p id="update-checks-hint" className="text-xs text-muted-foreground">
-                      On macOS and Windows, Flavor checks cdn.tame.gg on launch and every six hours, and asks before
-                      installing. When off, Flavor never contacts it.
+                      Flavor checks cdn.tame.gg every six hours and asks before installing.
+                      Turning this off stops scheduled checks.
                     </p>
                   </div>
                 </div>
+                {isMac && (
+                  <button className="self-start text-sm underline" onClick={() => {
+                    setCheckError("");
+                    void installUpdate().catch((e) => setCheckError(e.message ?? String(e)));
+                  }}>Check for Updates…</button>
+                )}
+                {checkError && <p role="alert">{checkError}</p>}
               </Card>
             </Section>
           )}

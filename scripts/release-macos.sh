@@ -28,7 +28,7 @@ endpoints=''
 
 sysroot="$(rustc --print sysroot)"
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$sysroot=/rust"
-(cd desktop && npm ci && npm run tauri build -- --runner "$ROOT/scripts/cargo-auditable.sh" --bundles app \
+(cd desktop && npm ci && npm run tauri build -- --runner "$ROOT/scripts/cargo-auditable.sh" --bundles app --config src-tauri/tauri.sparkle.conf.json \
 	--config '{"bundle":{"active":true,"createUpdaterArtifacts":'"$updater"',"macOS":{"signingIdentity":"-"}}'"$endpoints"'}')
 cp -R target/release/bundle/macos/Flavor.app "$stage/Flavor.app"
 codesign --verify --deep --strict "$stage/Flavor.app"

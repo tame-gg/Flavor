@@ -73,7 +73,7 @@ pub struct UiError {
 }
 
 impl UiError {
-    fn invalid(message: &str) -> Self {
+    pub(crate) fn invalid(message: &str) -> Self {
         Self { kind: "invalid", code: None, message: message.into(), retryable: false }
     }
 }
@@ -427,10 +427,12 @@ pub fn get_settings(store: State<'_, settings::Store>) -> settings::Loaded {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, settings: Settings) -> Result<settings::Loaded> {
     let store = app.state::<settings::Store>();
-    #[cfg(not(feature = "mac-app-store"))]
+    #[cfg(not(any(feature = "mac-app-store", target_os = "macos")))]
     let was_on = store.get().settings.update_checks;
     let loaded = store.set(settings).map_err(|_| UiError::invalid("Settings could not be saved."))?;
-    #[cfg(not(feature = "mac-app-store"))]
+    #[cfg(all(target_os = "macos", not(feature = "mac-app-store")))]
+    crate::updater::set_checks(&app, loaded.settings.update_checks)?;
+    #[cfg(not(any(feature = "mac-app-store", target_os = "macos")))]
     if !was_on && loaded.settings.update_checks {
         app.state::<crate::updater::Wake>().notify();
     }

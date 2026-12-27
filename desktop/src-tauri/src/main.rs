@@ -4,7 +4,10 @@ mod commands;
 mod events;
 mod settings;
 mod tray;
-#[cfg(not(feature = "mac-app-store"))]
+#[cfg(not(any(feature = "mac-app-store", target_os = "macos")))]
+mod updater;
+#[cfg(all(target_os = "macos", not(feature = "mac-app-store")))]
+#[path = "sparkle.rs"]
 mod updater;
 
 use tauri::{Manager, WindowEvent};
@@ -13,7 +16,9 @@ fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show_main(app)))
         .plugin(tauri_plugin_opener::init());
-    #[cfg(not(feature = "mac-app-store"))]
+    #[cfg(all(target_os = "macos", feature = "sparkle", not(feature = "mac-app-store")))]
+    let builder = builder.plugin(tauri_plugin_sparkle_updater::init());
+    #[cfg(not(any(feature = "mac-app-store", target_os = "macos")))]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updater::Pending::default())

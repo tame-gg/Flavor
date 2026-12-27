@@ -5,10 +5,10 @@ members = [
   "crates/flavor-proto",
   "desktop/src-tauri",
 ]
-exclude = ["vendor/zbus"]
+exclude = ["patches/zbus"]
 
 [patch.crates-io]
-zbus = { path = "vendor/zbus" }
+zbus = { path = "patches/zbus" }
 
 [workspace.package]
 version = "2.0.1"

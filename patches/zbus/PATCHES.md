@@ -15,6 +15,9 @@ Changes from the crates.io release:
 - Ignore unknown message header flag bits instead of rejecting the message,
   matching zbus 6.x.
 
-Remove this vendored copy and the `[patch.crates-io]` / `exclude` entries in
+Remove this patched copy and the `[patch.crates-io]` / `exclude` entries in
 the root `Cargo.toml` once a fixed zbus 5.x release is available or the Tauri
 plugins move to zbus 6.
+
+It lives under `patches/` rather than `vendor/` because Go treats a top-level
+`vendor/` directory as vendored Go dependencies.

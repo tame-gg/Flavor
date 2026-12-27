@@ -288,6 +288,9 @@ features = [
 ]
 default-features = false
 
+[dev-dependencies.zbus_xml]
+version = "5.2.1"
+
 [target.'cfg(target_os = "linux")'.dependencies.tokio-vsock]
 version = "0.7"
 optional = true

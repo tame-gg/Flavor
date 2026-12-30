@@ -1,7 +1,7 @@
-import { Box, Hexagon, Layers, Orbit, Pyramid, Shapes, Shell, Triangle } from "lucide-react";
+import { Cluster, Compass, Globe, Layers, Molecule, Package, Planet, Star } from "@lunarlabs/canvas-icons/react";
 import { networkColorVar } from "@/lib/networkColor";
 
-const marks = [Orbit, Layers, Hexagon, Box, Shell, Triangle, Pyramid, Shapes];
+const marks = [Planet, Layers, Molecule, Package, Compass, Cluster, Globe, Star];
 
 export function NetworkMark({ index }: { index?: number }) {
   const Icon = marks[index ?? marks.length - 1];

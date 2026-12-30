@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { Boxes, ChevronRight, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Edit, Layers, Plus, Trash } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import type { Network } from "@gen/flavor/v1/network_pb";
@@ -79,7 +80,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
 
       {list.length === 0 ? (
         <Card className="items-center gap-4 px-6 py-10 text-center">
-          <Boxes className="size-6 text-muted-foreground" aria-hidden="true" />
+          <Layers className="size-6 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <h2 className="text-sm font-medium">No workspaces yet</h2>
             <p className="max-w-md text-sm text-balance text-muted-foreground">
@@ -130,7 +131,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
                           disabled={!canMutate || deactivation.pending}
                           onClick={() => void deactivate(ws)}
                         >
-                          {deactivation.pending && <Loader2 className="animate-spin" />}
+                          {deactivation.pending && <Spinner />}
                           Deactivate
                         </Button>
                       )}
@@ -145,7 +146,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
                         title="Edit"
                         onClick={() => setEditing(ws)}
                       >
-                        <Pencil />
+                        <Edit />
                       </Button>
                       <Button
                         size="icon-sm"
@@ -156,7 +157,7 @@ export function WorkspacesPage({ onOpenNetwork }: { onOpenNetwork: (id: string) 
                         className="hover:text-destructive"
                         onClick={() => setDeleting(ws)}
                       >
-                        <Trash2 />
+                        <Trash />
                       </Button>
                     </div>
                   </div>
@@ -353,7 +354,7 @@ function EditorDialog({
             Cancel
           </Button>
           <Button type="submit" disabled={!valid || !canMutate || save.pending}>
-            {save.pending && <Loader2 className="animate-spin" />}
+            {save.pending && <Spinner />}
             {existing ? "Save" : "Create workspace"}
           </Button>
         </DialogFooter>
@@ -468,7 +469,7 @@ function ActivateDialog({ workspace, colors, onClose }: { workspace: Workspace; 
                 Cancel
               </Button>
               <Button type="submit" disabled={!canMutate || activate.pending}>
-                {activate.pending && <Loader2 className="animate-spin" />}
+                {activate.pending && <Spinner />}
                 Activate
               </Button>
             </>
@@ -518,7 +519,7 @@ function DeleteDialog({ workspace, onClose }: { workspace: Workspace; onClose: (
           Cancel
         </Button>
         <Button variant="destructive" disabled={!canMutate || remove.pending} onClick={() => void confirm()}>
-          {remove.pending && <Loader2 className="animate-spin" />}
+          {remove.pending && <Spinner />}
           Delete workspace
         </Button>
       </DialogFooter>

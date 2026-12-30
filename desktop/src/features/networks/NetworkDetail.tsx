@@ -1,22 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowRight,
-  ChevronDown,
-  CircleAlert,
-  Clock,
-  ExternalLink,
-  KeyRound,
-  Loader2,
-  LogIn,
-  type LucideIcon,
-  Monitor,
-  Plug,
-  RotateCw,
-  Trash2,
-  TriangleAlert,
-  Unplug,
-  WifiOff,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, Clock, Error as ErrorIcon, External, Key, LogIn, Monitor, Plug, Power, Refresh, Trash, Warning, WifiOff, type IconProps } from "@lunarlabs/canvas-icons/react";
+import type { ComponentType } from "react";
+import { Spinner } from "@/ui/spinner";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { NetworkConnectionState as S, ProviderType } from "@gen/flavor/v1/common_pb";
@@ -115,7 +100,7 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
           disabled={!canMutate || toggle.pending || n.state === S.REMOVING}
           onClick={() => void toggle.run()}
         >
-          {toggle.pending ? <Loader2 className="animate-spin" /> : active ? <Unplug /> : <Plug />}
+          {toggle.pending ? <Spinner /> : active ? <Power /> : <Plug />}
           {active ? "Disconnect" : "Connect"}
         </Button>
         <p className="col-start-2 truncate text-xs text-muted-foreground">{networkSource(n)}</p>
@@ -130,7 +115,7 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
       )}
       {notice && (
         <Alert className={warnAlert}>
-          <TriangleAlert />
+          <Warning />
           <AlertTitle>Added, but not connected</AlertTitle>
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
@@ -226,7 +211,7 @@ export function NetworkDetail({ network: n, deviceCount, notice, onShowDevices, 
         <TabsContent value="settings" className="grid items-start gap-4 @4xl:grid-cols-2">
           <Preferences network={n} />
           <Callout
-            icon={Trash2}
+            icon={Trash}
             title="Remove network"
             action={
               <Button
@@ -252,7 +237,7 @@ function StateNote({ network: n }: { network: Network }) {
   if (n.state === S.CONNECTING || n.state === S.RECONNECTING) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+        <Spinner className="size-4 shrink-0" />
         {n.state === S.CONNECTING
           ? "Starting the network session and contacting the control server."
           : "Connection to the control server was lost. Flavor is reconnecting."}
@@ -262,7 +247,7 @@ function StateNote({ network: n }: { network: Network }) {
   if (n.state === S.DEGRADED) {
     return (
       <Alert className={warnAlert}>
-        <TriangleAlert />
+        <Warning />
         <AlertTitle>Connected, but the control server reports a problem</AlertTitle>
         {n.statusMessage && <AlertDescription>{n.statusMessage}</AlertDescription>}
       </Alert>
@@ -271,7 +256,7 @@ function StateNote({ network: n }: { network: Network }) {
   if (n.state === S.ERROR) {
     return (
       <Alert variant="destructive">
-        <CircleAlert />
+        <ErrorIcon />
         <AlertTitle>The network session stopped because of an error</AlertTitle>
         <AlertDescription>
           {n.statusMessage && <p>{n.statusMessage}</p>}
@@ -290,7 +275,7 @@ function Callout({
   action,
   children,
 }: {
-  icon: LucideIcon;
+  icon: ComponentType<IconProps>;
   iconClass?: string;
   title: ReactNode;
   action?: ReactNode;
@@ -363,10 +348,10 @@ function Loading({ label }: { label: string }) {
 function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className={row} role="alert">
-      <CircleAlert className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+      <ErrorIcon className="size-4 shrink-0 text-destructive" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm text-destructive">{message}</p>
       <Button size="sm" variant="outline" onClick={onRetry}>
-        <RotateCw />
+        <Refresh />
         Try again
       </Button>
     </div>
@@ -608,7 +593,7 @@ function SignInPanel({ network, flowId, url }: { network: Network; flowId: strin
       action={
         destination && (
           <Button size="sm" disabled={!canMutate || open.pending} onClick={() => void open.run()}>
-            {open.pending ? <Loader2 className="animate-spin" /> : <ExternalLink />}
+            {open.pending ? <Spinner /> : <External />}
             Open sign-in page
           </Button>
         )
@@ -638,7 +623,7 @@ function EnrollPanel({ network }: { network: Network }) {
   return (
     <details className="group rounded-xl border border-border bg-card shadow-sm">
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <Key className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="flex-1">Join with a pre-auth key</span>
         <ChevronDown
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
@@ -667,7 +652,7 @@ function EnrollPanel({ network }: { network: Network }) {
             aria-describedby={`${id}-hint${enroll.error ? ` ${id}-error` : ""}`}
           />
           <Button type="submit" variant="outline" disabled={!canMutate || enroll.pending || key.trim() === ""}>
-            {enroll.pending && <Loader2 className="animate-spin" />}
+            {enroll.pending && <Spinner />}
             Join network
           </Button>
         </div>
@@ -718,7 +703,7 @@ function Preferences({ network: n }: { network: Network }) {
             variant="outline"
             disabled={!canMutate || rename.pending || !trimmed || trimmed === n.displayName}
           >
-            {rename.pending && <Loader2 className="animate-spin" />}
+            {rename.pending && <Spinner />}
             Rename
           </Button>
         </div>

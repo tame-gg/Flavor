@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, CircleAlert, TriangleAlert } from "lucide-react";
+import { ChevronRight, Error as ErrorIcon, Warning } from "@lunarlabs/canvas-icons/react";
 import { isMac, macAppStore } from "@/lib/platform";
 import { appVersion, installUpdate, runDiagnostics } from "../../lib/api/daemon";
 import type { CloseBehavior, LoadedSettings, Settings, Theme } from "../../lib/api/types";
@@ -51,13 +51,13 @@ export function SettingsPage({ settings, error, onChange }: Props) {
 
       {settings.warning && (
         <Alert role="status" className="text-warning">
-          <TriangleAlert />
+          <Warning />
           <AlertDescription className="text-foreground">{settings.warning}</AlertDescription>
         </Alert>
       )}
       {error && (
         <Alert variant="destructive">
-          <CircleAlert />
+          <ErrorIcon />
           <AlertTitle>Settings were not saved</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>

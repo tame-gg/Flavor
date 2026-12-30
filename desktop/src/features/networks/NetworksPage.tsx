@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus } from "@lunarlabs/canvas-icons/react";
 import { motion } from "motion/react";
 import type { Network } from "@gen/flavor/v1/network_pb";
 import { useCanMutate, useDaemon } from "../../app/sync/useDaemon";

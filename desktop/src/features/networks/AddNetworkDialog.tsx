@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { ArrowLeft, ArrowRight, Cloud, Loader2, Server, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Cloud, Server, ShieldCheck } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import type { Network } from "@gen/flavor/v1/network_pb";
@@ -305,7 +306,7 @@ export function AddNetworkForm({ add, onClose, onAdded, onboarding }: FormProps)
           </Button>
         ) : (
           <Button key="add" type="submit" disabled={!valid || !canMutate || add.pending}>
-            {add.pending && <Loader2 className="animate-spin" />}
+            {add.pending && <Spinner />}
             {add.pending ? "Adding…" : "Add network"}
           </Button>
         )}

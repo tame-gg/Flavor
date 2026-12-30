@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BriefcaseBusiness, ChevronRight, CircleAlert, Loader2, Monitor, Plus } from "lucide-react";
+import { Bell, Briefcase, ChevronRight, Error as ErrorIcon, Monitor, Plus } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { useAction } from "../../app/useAction";
 import { toast } from "sonner";
 import { Capability, NetworkConnectionState as S } from "@gen/flavor/v1/common_pb";
@@ -83,7 +84,7 @@ export function OverviewPage({ onWorkspaces, onNetworks, onDevices, onOpenNetwor
                 className="flex max-w-48 items-center gap-2 rounded hover:text-white focus-visible:outline-white"
                 onClick={onWorkspaces}
               >
-                <BriefcaseBusiness className="size-4" />
+                <Briefcase className="size-4" />
                 <span className="truncate">{workspace.name}</span>
                 <ChevronRight className="size-3" />
               </button>
@@ -138,7 +139,7 @@ export function OverviewPage({ onWorkspaces, onNetworks, onDevices, onOpenNetwor
                     onClick={() => runNeed(item)}
                     className="flex w-full items-center gap-3 border-t p-4 text-left transition-colors hover:bg-muted"
                   >
-                    <CircleAlert
+                    <ErrorIcon
                       className={item.tone === "danger" ? "size-4 text-destructive" : "size-4 text-warning"}
                     />
                     <span className="min-w-0 flex-1 wrap-anywhere">
@@ -248,7 +249,7 @@ function NetworkRow({
         <StateBadge state={n.state} />
       </button>
       <span className="relative flex items-center justify-center">
-        {toggle.pending && <Loader2 className="absolute size-4 animate-spin text-primary" />}
+        {toggle.pending && <Spinner className="absolute size-4 text-primary" />}
         <Switch
           checked={isOn}
           className={toggle.pending ? "opacity-0" : undefined}

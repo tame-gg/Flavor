@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { CloudOff, Laptop, Monitor, Search, Server, Smartphone } from "lucide-react";
+import { CloudOff, Laptop, Monitor, Phone, Search, Server } from "@lunarlabs/canvas-icons/react";
 import { useDaemon } from "../../app/sync/useDaemon";
 import { cn } from "@/lib/cn";
 import { networkColorIndex, networkColorVar } from "@/lib/networkColor";
@@ -249,7 +249,7 @@ export function DevicesPage({
               const dns = d.dnsName.replace(/\.$/, "");
               const color = networkColorVar(colors.get(d.id?.networkId ?? ""));
               const Icon = /ios|android/i.test(d.os)
-                ? Smartphone
+                ? Phone
                 : /mac/i.test(d.os)
                   ? Laptop
                   : /linux/i.test(d.os)

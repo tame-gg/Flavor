@@ -1,19 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import {
-  ArrowRight,
-  CircleAlert,
-  CircleCheck,
-  CircleSlash,
-  Copy,
-  Laptop,
-  Loader2,
-  Pin,
-  RefreshCw,
-  Route,
-  Search,
-  Split,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowRight, Ban, Copy, Error as ErrorIcon, GitBranch, Laptop, Pin, Refresh, Route, Search, Success, Warning } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -54,9 +41,9 @@ const softDisabled = "aria-disabled:pointer-events-none aria-disabled:opacity-50
 
 const decisionBadge: Record<ResolutionDecision, [string, string, ReactNode]> = {
   [ResolutionDecision.UNSPECIFIED]: ["", "", null],
-  [ResolutionDecision.UNIQUE]: ["Unique", "bg-success/15 text-success", <CircleCheck />],
-  [ResolutionDecision.AMBIGUOUS]: ["Needs network context", "bg-warning/15 text-warning", <Split />],
-  [ResolutionDecision.NO_MATCH]: ["No match", "bg-muted text-muted-foreground", <CircleSlash />],
+  [ResolutionDecision.UNIQUE]: ["Unique", "bg-success/15 text-success", <Success />],
+  [ResolutionDecision.AMBIGUOUS]: ["Needs network context", "bg-warning/15 text-warning", <GitBranch />],
+  [ResolutionDecision.NO_MATCH]: ["No match", "bg-muted text-muted-foreground", <Ban />],
 };
 
 const statusTone: Record<CandidateStatus, string> = {
@@ -77,7 +64,7 @@ const Chip = ({ color, className }: { color: string; className?: string }) => (
 );
 
 const Spin = ({ busy, icon }: { busy: boolean; icon?: ReactNode }) =>
-  busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : (icon ?? null);
+  busy ? <Spinner /> : (icon ?? null);
 
 export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevice, canPrefer }: Props) {
   const { sequence, status, preferences, networks, devices } = useDaemon();
@@ -246,7 +233,7 @@ export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevic
 
       {run.error && (
         <Alert variant="destructive" className="flex items-center gap-3 [&>svg]:translate-y-0">
-          <CircleAlert />
+          <ErrorIcon />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p>
               <span className="font-medium">Could not inspect {lastQuery}.</span> {run.error}
@@ -280,7 +267,7 @@ export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevic
         >
           {stale && (
             <Alert className="flex items-center gap-3 [&>svg]:translate-y-0 [&>svg]:text-warning">
-              <RefreshCw />
+              <Refresh />
               <p className="min-w-0 flex-1">Your networks changed since this result was produced.</p>
               <Button
                 size="sm"
@@ -324,7 +311,7 @@ export function InspectorPage({ query, onQueryChange, onOpenNetwork, onShowDevic
               </div>
               {note && (
                 <p className="flex items-start gap-2 text-sm">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                  <Warning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                   {note}
                 </p>
               )}

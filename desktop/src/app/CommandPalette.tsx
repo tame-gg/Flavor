@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Monitor, Plug, PlugZap, Route } from "lucide-react";
+import { Copy, Monitor, Plug, Power, Route } from "@lunarlabs/canvas-icons/react";
 import { toast } from "sonner";
 import { isActive } from "../features/networks/format";
 import { pageIcons } from "./shell/Topbar";
@@ -173,7 +173,7 @@ export function CommandPalette({
                     disabled={!canMutate}
                     onSelect={() => run(() => void toggle(n.id, !on, n.displayName))}
                   >
-                    {on ? <Plug /> : <PlugZap />}
+                    {on ? <Power /> : <Plug />}
                     {on ? "Disconnect" : "Connect"} {n.displayName}
                   </CommandItem>,
                 ];

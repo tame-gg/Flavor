@@ -1,0 +1,53 @@
+name: release packages
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+      updater_channel:
+        type: string
+
+jobs:
+  build-macos:
+    if: github.repository == 'tame-gg/Flavor' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner == 'macos-15' && fromJSON('["self-hosted","macOS","ARM64","m1-pro"]') || matrix.runner }}
+    env:
+      GOENV: ${{ github.workspace }}/go.env
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d
+        with:
+          toolchain: stable
+      - run: cargo install cargo-auditable --locked --version 0.7.7
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: build
+        env:
+          VERSION: ${{ inputs.version }}
+          ARCH: ${{ matrix.arch }}
+          UPDATER: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+          UPDATER_CHANNEL: ${{ inputs.updater_channel }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: ./scripts/release-macos.sh "$VERSION" "$ARCH"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: tarball-darwin-${{ matrix.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*.sig

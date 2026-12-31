@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, beast]
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:

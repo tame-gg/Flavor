@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, beast]
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.test_channel && 'flavor-desktop-test' || 'flavor-desktop' }}

@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   version:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, beast]
     outputs:
       version: ${{ steps.v.outputs.version }}
       updater_channel: ${{ steps.v.outputs.updater_channel }}
@@ -168,7 +168,7 @@ jobs:
 
   publish:
     needs: [version, build, build-macos, build-windows]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, beast]
     permissions:
       contents: write
       id-token: write

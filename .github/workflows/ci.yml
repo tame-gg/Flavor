@@ -40,8 +40,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
-    runs-on: ${{ github.event_name == 'pull_request' && matrix.runner || matrix.runner == 'macos-15' && github.ref == 'refs/heads/main' && fromJSON('["self-hosted","macOS","ARM64","m1-pro"]') || matrix.runner }}
+        architecture: [arm64, x64]
+    runs-on: [self-hosted, macOS, ARM64, m1-pro]
     env:
       GOENV: ${{ github.workspace }}/go.env
       TMPDIR: /tmp
@@ -52,6 +52,7 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: go.mod
+          architecture: ${{ matrix.architecture }}
       - name: test
         run: |
           ./scripts/go.sh vet ./...
@@ -95,7 +96,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: ${{ fromJSON((startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && '["ubuntu-24.04","macos-15","windows-2025","windows-11-arm"]' || '["ubuntu-24.04","windows-2025"]') }}
-    runs-on: ${{ github.event_name == 'pull_request' && matrix.runner || matrix.runner == 'ubuntu-24.04' && fromJSON('["self-hosted","linux","beast"]') || matrix.runner == 'macos-15' && github.ref == 'refs/heads/main' && fromJSON('["self-hosted","macOS","ARM64","m1-pro"]') || matrix.runner }}
+    runs-on: ${{ github.event_name == 'pull_request' && matrix.runner || matrix.runner == 'ubuntu-24.04' && fromJSON('["self-hosted","linux","beast"]') || matrix.runner == 'macos-15' && fromJSON('["self-hosted","macOS","ARM64","m1-pro"]') || matrix.runner }}
     defaults:
       run:
         shell: bash

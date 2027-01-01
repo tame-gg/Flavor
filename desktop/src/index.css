@@ -243,6 +243,19 @@
   color: white;
 }
 
+.topbar[data-tauri-drag-region] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.topbar[data-tauri-drag-region] .topbar-row {
+  /* Center the row on the macOS window buttons configured in tauri.conf.json. */
+  height: 52px;
+  gap: 16px;
+  /* Keep the logo clear of the traffic lights until the centered row's margin takes over. */
+  padding-left: clamp(40px, 100px + (var(--container-7xl) - 100vw) / 2, 100px);
+}
+
 .topbar .destination {
   position: relative;
   display: inline-flex;

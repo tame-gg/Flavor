@@ -1140,7 +1140,7 @@ dependencies = [
 
 [[package]]
 name = "flavor-desktop"
-version = "2.0.1"
+version = "2.0.3"
 dependencies = [
  "buffa",
  "flavor-ipc",
@@ -1158,7 +1158,7 @@ dependencies = [
 
 [[package]]
 name = "flavor-ipc"
-version = "2.0.1"
+version = "2.0.3"
 dependencies = [
  "base64 0.23.1",
  "buffa",
@@ -1176,7 +1176,7 @@ dependencies = [
 
 [[package]]
 name = "flavor-proto"
-version = "2.0.1"
+version = "2.0.3"
 dependencies = [
  "buffa",
  "buffa-types",

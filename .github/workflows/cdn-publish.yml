@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   upload:
+    # Standalone macOS releases use Sparkle and have no cross-platform packages.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.release.assets.*.name, 'Flavor-arm64.zip')
     runs-on: [self-hosted, linux, beast]
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}

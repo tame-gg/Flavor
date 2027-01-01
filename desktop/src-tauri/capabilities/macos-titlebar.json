@@ -1,0 +1,10 @@
+{
+  "identifier": "macos-titlebar",
+  "description": "Drag and double-click the integrated Flavor title bar.",
+  "platforms": ["macOS"],
+  "windows": ["main"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

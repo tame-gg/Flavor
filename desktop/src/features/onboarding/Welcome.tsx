@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { ArrowRight, Cloud, Laptop, Server, Smartphone } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { macTitlebar } from "@/lib/platform";
 import { Button } from "@/ui/button";
 import { AddNetworkForm, useAddNetwork } from "../networks/AddNetworkDialog";
 import waves from "./waves.svg";
@@ -25,7 +26,7 @@ export function Welcome({ step, onStepChange, onLater, onAdded }: Props) {
   const intro = step === 0;
 
   return (
-    <main className="welcome" data-step={step}>
+    <main className="welcome" data-step={step} data-tauri-drag-region={macTitlebar || undefined}>
       <img className="welcome-waves" src={waves} alt="" />
       <div className="welcome-content">
         <motion.div

@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Capability } from "@gen/flavor/v1/common_pb";
 import { Globe } from "@/ui/Globe";
-import { macAppStore } from "@/lib/platform";
+import { macAppStore, macTitlebar } from "@/lib/platform";
 import { Button } from "@/ui/button";
 import { ConflictsPage } from "../features/conflicts/ConflictsPage";
 import { DevicesPage } from "../features/devices/DevicesPage";
@@ -274,7 +274,10 @@ function Gate({
   busy?: boolean;
 }) {
   return (
-    <main className="flex h-full items-center justify-center bg-background p-6 text-foreground">
+    <main
+      data-tauri-drag-region={macTitlebar || undefined}
+      className="flex h-full items-center justify-center bg-background p-6 text-foreground"
+    >
       <div
         className="flex w-full max-w-md flex-col gap-4 overflow-hidden rounded-xl border bg-card p-6 shadow-sm"
         aria-busy={busy || undefined}

@@ -17,7 +17,7 @@ import logo from "../../logo.svg";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { modKey } from "@/lib/platform";
+import { macTitlebar, modKey } from "@/lib/platform";
 import type { Page } from "../navigation";
 import type { DaemonStatus } from "../sync/controller";
 
@@ -57,10 +57,10 @@ export function Topbar({ pages, page, onPage, counts, status, onSearch }: Props)
   const current = utilities.find(([id]) => id === page);
   const Tool = current ? pageIcons[current[0]] : SlidersHorizontal;
   return (
-    <header className="topbar">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-5 lg:gap-6 lg:px-10">
+    <header className="topbar" data-tauri-drag-region={macTitlebar ? "deep" : undefined}>
+      <div className="topbar-row mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-5 lg:gap-6 lg:px-10">
         <div className="flex items-center gap-2 text-2xl font-bold tracking-[-0.055em]">
-          <img src={logo} alt="" className="size-8" />
+          <img src={logo} alt="" draggable={false} className="size-8" />
           <span className="max-[850px]:sr-only">Flavor</span>
         </div>
         <nav aria-label="Sections" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">

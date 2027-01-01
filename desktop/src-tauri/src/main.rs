@@ -2,6 +2,8 @@
 
 mod commands;
 mod events;
+#[cfg(target_os = "macos")]
+mod first_press;
 mod settings;
 mod tray;
 #[cfg(not(any(feature = "mac-app-store", target_os = "macos")))]
@@ -28,6 +30,8 @@ fn main() {
         .manage(events::Watcher::default())
         .manage(settings::Store::open(settings::default_path()))
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            first_press::install(app)?;
             tray::install(app)?;
             #[cfg(not(feature = "mac-app-store"))]
             updater::spawn(app.handle().clone());
@@ -37,6 +41,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, WindowEvent::Destroyed) && window.label() == "main" {
+                first_press::uninstall();
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let store = window.state::<settings::Store>();
                 if store.get().settings.close_behavior == settings::CloseBehavior::Tray {
@@ -46,6 +54,8 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "macos")]
+            first_press::drag_first_press,
             commands::get_snapshot,
             commands::add_network,
             commands::update_network,

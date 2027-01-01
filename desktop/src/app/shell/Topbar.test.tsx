@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { canDragFirstPress } from "@/lib/firstPress";
 import config from "../../../src-tauri/tauri.conf.json";
 import { Topbar } from "./Topbar";
 
@@ -11,7 +12,7 @@ afterEach(cleanup);
 describe("Topbar", () => {
   it("overlays native window controls without a separate title row", () => {
     const main = config.app.windows.find((window) => window.label === "main");
-    expect(main).toMatchObject({ titleBarStyle: "Overlay", hiddenTitle: true });
+    expect(main).toMatchObject({ titleBarStyle: "Overlay", hiddenTitle: true, acceptFirstMouse: false });
   });
 
   it.each([false, true])("keeps navigation and search clickable with macTitlebar=%s", (macTitlebar) => {
@@ -33,12 +34,18 @@ describe("Topbar", () => {
       />,
     );
     expect(screen.getByRole("banner").getAttribute("data-tauri-drag-region")).toBe(macTitlebar ? "deep" : null);
+    expect(canDragFirstPress(screen.getByText("Flavor"))).toBe(macTitlebar);
+    expect(canDragFirstPress(screen.getByText("Devices"))).toBe(false);
+    const search = screen.getByRole("button", { name: /Search/ });
+    expect(canDragFirstPress(search)).toBe(false);
+    expect(canDragFirstPress(search.querySelector("svg"))).toBe(false);
+    expect(canDragFirstPress(screen.getByRole("button", { name: /Settings/ }))).toBe(false);
     expect(screen.getByRole("button", { name: /Overview/ }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: /Devices/ }).textContent).toContain("14");
     expect(screen.getByRole("status").textContent).toContain("not reachable");
     fireEvent.click(screen.getByRole("button", { name: /Devices/ }));
     expect(onPage).toHaveBeenCalledWith("devices");
-    fireEvent.click(screen.getByRole("button", { name: /Search/ }));
+    fireEvent.click(search);
     expect(onSearch).toHaveBeenCalled();
   });
 });

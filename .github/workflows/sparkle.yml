@@ -20,7 +20,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: [self-hosted, macOS, ARM64, m1-pro]
     steps:
-      - uses: tame-gg/.github/sparkle@f140c923331fcea5595cdad449cde86befd73d5e
+      - uses: tame-gg/.github/sparkle@e4912e8f42d6cefcf7fdafee68ac9a42c832625f
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}

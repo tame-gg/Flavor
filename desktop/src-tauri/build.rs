@@ -1,4 +1,5 @@
 const COMMANDS: &[&str] = &[
+    "drag_first_press",
     "get_snapshot",
     "watch_events",
     "add_network",

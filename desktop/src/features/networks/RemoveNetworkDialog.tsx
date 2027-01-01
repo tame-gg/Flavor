@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/ui/spinner";
 import { toast } from "sonner";
 import type { Network } from "@gen/flavor/v1/network_pb";
 import { deleteNetworkIdentity, removeNetwork } from "../../lib/api/daemon";
@@ -96,7 +96,7 @@ function RemoveForm({ network, remove, onClose, onRemoved }: FormProps) {
           Cancel
         </Button>
         <Button type="submit" variant="destructive" disabled={!canMutate || remove.pending}>
-          {remove.pending && <Loader2 className="animate-spin" />}
+          {remove.pending && <Spinner />}
           {deleteIdentity ? "Remove and delete identity" : "Remove network"}
         </Button>
       </DialogFooter>

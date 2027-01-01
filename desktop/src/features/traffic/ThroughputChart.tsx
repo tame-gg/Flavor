@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "@lunarlabs/canvas-icons/react";
 import { cn } from "@/lib/cn";
 import { ToggleGroup, ToggleGroupItem } from "@/ui/toggle-group";
 import { areaPath, formatRate, monotonePath, niceTicks, sampleAt, type Sample } from "./chart";

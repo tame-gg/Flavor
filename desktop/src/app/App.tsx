@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/ui/spinner";
 import { AnimatePresence, motion } from "motion/react";
 import { Capability } from "@gen/flavor/v1/common_pb";
 import { Globe } from "@/ui/Globe";
@@ -286,7 +286,7 @@ function Gate({
           <Globe />
         </div>
         <h1 className="flex items-center gap-2 text-lg font-semibold">
-          {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
+          {busy && <Spinner className="size-4 text-muted-foreground" />}
           {title}
         </h1>
         {children && <p className="text-sm text-muted-foreground">{children}</p>}

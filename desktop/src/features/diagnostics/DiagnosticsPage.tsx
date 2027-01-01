@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toJsonString } from "@bufbuild/protobuf";
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  Copy,
-  type LucideIcon,
-  RefreshCw,
-  TriangleAlert,
-  Unplug,
-} from "lucide-react";
+import { Copy, Error as ErrorIcon, Minus, Power, Refresh, Success, Warning, type IconProps } from "@lunarlabs/canvas-icons/react";
+import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { RunDiagnosticsResponseSchema, type RunDiagnosticsResponse } from "@gen/flavor/v1/diagnostics_pb";
@@ -35,11 +26,11 @@ import {
   type Tone,
 } from "./checks";
 
-const toneStyle: Record<Tone, [LucideIcon, string]> = {
-  ok: [CircleCheck, "text-success"],
-  warn: [TriangleAlert, "text-warning"],
-  error: [CircleX, "text-destructive"],
-  unknown: [CircleDashed, "text-muted-foreground"],
+const toneStyle: Record<Tone, [ComponentType<IconProps>, string]> = {
+  ok: [Success, "text-success"],
+  warn: [Warning, "text-warning"],
+  error: [ErrorIcon, "text-destructive"],
+  unknown: [Minus, "text-muted-foreground"],
 };
 
 export function DiagnosticsPage() {
@@ -98,7 +89,7 @@ export function DiagnosticsPage() {
             aria-busy={run.pending || undefined}
             onClick={() => void refresh()}
           >
-            <RefreshCw className={cn(run.pending && "animate-spin")} />
+            <Refresh className={cn(run.pending && "animate-spin")} />
             Run again
           </Button>
         </div>
@@ -109,7 +100,7 @@ export function DiagnosticsPage() {
 
       {run.error && (
         <Alert variant="destructive">
-          <CircleAlert />
+          <ErrorIcon />
           <AlertTitle>Diagnostics did not run</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{run.error}</span>
@@ -154,7 +145,7 @@ export function DiagnosticsPage() {
         <ChecksSkeleton />
       ) : (
         <Alert role="status">
-          <Unplug />
+          <Power />
           <AlertTitle>Not connected to the Flavor daemon</AlertTitle>
           <AlertDescription>Diagnostics run again when it reconnects.</AlertDescription>
         </Alert>

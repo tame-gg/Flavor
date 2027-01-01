@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { ArrowRight, Cloud, Laptop, Server, Smartphone } from "lucide-react";
+import { ArrowRight, Cloud, Laptop, Phone, Server } from "@lunarlabs/canvas-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 import { macTitlebar } from "@/lib/platform";
 import { Button } from "@/ui/button";
@@ -15,7 +15,7 @@ type Props = {
 
 const devices = [
   { Icon: Laptop, x: -184, y: -52, tilt: -10 },
-  { Icon: Smartphone, x: 196, y: 44, tilt: 9 },
+  { Icon: Phone, x: 196, y: 44, tilt: 9 },
   { Icon: Server, x: -256, y: 48, tilt: 8 },
   { Icon: Cloud, x: 248, y: -60, tilt: -8 },
 ];

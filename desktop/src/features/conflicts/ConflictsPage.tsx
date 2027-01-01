@@ -1,19 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  Copy,
-  Grid2X2,
-  Info,
-  LoaderCircle,
-  Pin,
-  Route,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Close, Copy, Error as ErrorIcon, Grid, Info, Pin, Route, Success, Warning } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { toast } from "sonner";
 import {
   ConflictType,
@@ -173,7 +160,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
         <div className="flex items-center gap-3">
           {loading && data && (
             <span role="status" className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <Spinner className="size-3.5" />
               Updating
             </span>
           )}
@@ -181,7 +168,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
             <Popover open={comparing} onOpenChange={setComparing}>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="bg-card">
-                  <Grid2X2 />
+                  <Grid />
                   Compare networks
                 </Button>
               </PopoverTrigger>
@@ -207,7 +194,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
 
       {error && (
         <Alert variant="destructive">
-          <CircleAlert />
+          <ErrorIcon />
           <AlertTitle>{data ? "Could not refresh conflicts" : "Could not load conflicts"}</AlertTitle>
           <AlertDescription>
             <p>{error}</p>
@@ -221,7 +208,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
                 setAttempt((a) => a + 1);
               }}
             >
-              {loading && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+              {loading && <Spinner />}
               Try again
             </Button>
           </AlertDescription>
@@ -238,7 +225,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
         )
       ) : all.length === 0 ? (
         <Card className="items-center gap-2 py-10 text-center">
-          <CircleCheck className="size-5 text-success" aria-hidden="true" />
+          <Success className="size-5 text-success" aria-hidden="true" />
           <p className="text-sm font-medium">Nothing overlaps</p>
           <p className="text-sm text-muted-foreground">Every address and name on your connected networks is unique.</p>
         </Card>
@@ -294,7 +281,7 @@ export function ConflictsPage({ onInspect, onOpenNetwork, onShowDevice, canPrefe
                   <span className="truncate">{nameOf(pair[1])}</span>
                 </>
               )}
-              <X className="text-muted-foreground" aria-hidden="true" />
+              <Close className="text-muted-foreground" aria-hidden="true" />
             </Button>
           )}
           {shown.length === 0 ? (
@@ -472,7 +459,7 @@ function ConflictCard({
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-base font-semibold wrap-anywhere">{c.value}</span>
                 <ToneBadge tone={kind === "ambiguous" ? "warn" : kind === "resolved" ? "ok" : "neutral"}>
-                  {kind === "ambiguous" ? <TriangleAlert /> : kind === "resolved" ? <Check /> : <Info />}
+                  {kind === "ambiguous" ? <Warning /> : kind === "resolved" ? <Check /> : <Info />}
                   {kindLabel[kind]}
                 </ToneBadge>
               </span>
@@ -620,7 +607,7 @@ function MemberRow({
               aria-label={`Prefer ${net.displayName} for ${c.value}`}
               onClick={() => onPrefer(net.id, net.displayName)}
             >
-              {saving ? <LoaderCircle className="animate-spin" /> : <Pin />}
+              {saving ? <Spinner /> : <Pin />}
               Prefer
             </Button>
           )

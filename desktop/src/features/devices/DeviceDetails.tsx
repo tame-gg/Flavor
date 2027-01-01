@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import type { DescribeDeviceResponse } from "@gen/flavor/v1/inspector_pb";
-import { ArrowRight, ChevronRight, Copy, Loader2, Route, Terminal, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Close, Copy, Route, Terminal } from "@lunarlabs/canvas-icons/react";
+import { Spinner } from "@/ui/spinner";
 import { toast } from "sonner";
 import { stateLabel } from "@/lib/networkState";
 import { useCanMutate, useDaemon } from "../../app/sync/useDaemon";
@@ -260,7 +261,7 @@ export function DeviceDetails({ deviceKey, onClose, onInspect, onOpenNetwork, ca
               disabled={!canMutate || exit.pending}
               onClick={() => void toggleExit()}
             >
-              {exit.pending && <Loader2 className="animate-spin" />}
+              {exit.pending && <Spinner />}
               {stopping ? "Stop using as exit node" : "Use as exit node"}
             </Button>
           </section>
@@ -298,7 +299,7 @@ function Header({ title, onClose, children }: { title: string; onClose: () => vo
         {children}
       </div>
       <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close device details">
-        <X />
+        <Close />
       </Button>
     </header>
   );

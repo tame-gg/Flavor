@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "@/lib/cn";
-import { SearchIcon } from "lucide-react";
+import { Search } from "@lunarlabs/canvas-icons/react";
 
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
@@ -20,7 +20,7 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
 function CommandInput({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
     <div data-slot="command-input-wrapper" className="flex h-14 items-center gap-3 border-b bg-linear-to-r from-accent to-card px-5">
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+      <Search className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(

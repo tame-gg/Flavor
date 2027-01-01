@@ -1,17 +1,5 @@
-import {
-  Activity,
-  Layers3,
-  ChevronDown,
-  SlidersHorizontal,
-  LayoutDashboard,
-  type LucideIcon,
-  Monitor,
-  Network as NetworkIcon,
-  Route,
-  Search,
-  Settings,
-  TriangleAlert,
-} from "lucide-react";
+import { Activity, ChevronDown, Dashboard, Layers, Monitor, Network as NetworkIcon, Route, Search, Settings, Sliders, Warning, type IconProps } from "@lunarlabs/canvas-icons/react";
+import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import logo from "../../logo.svg";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/ui/dropdown-menu";
@@ -21,13 +9,13 @@ import { macTitlebar, modKey } from "@/lib/platform";
 import type { Page } from "../navigation";
 import type { DaemonStatus } from "../sync/controller";
 
-export const pageIcons: Record<Page, LucideIcon> = {
-  overview: LayoutDashboard,
+export const pageIcons: Record<Page, ComponentType<IconProps>> = {
+  overview: Dashboard,
   networks: NetworkIcon,
-  workspaces: Layers3,
+  workspaces: Layers,
   devices: Monitor,
   inspector: Route,
-  conflicts: TriangleAlert,
+  conflicts: Warning,
   diagnostics: Activity,
   settings: Settings,
 };
@@ -55,7 +43,7 @@ export function Topbar({ pages, page, onPage, counts, status, onSearch }: Props)
   const [label, dot] = statusText[status];
   const utilities = pages.filter(([id]) => tools.has(id));
   const current = utilities.find(([id]) => id === page);
-  const Tool = current ? pageIcons[current[0]] : SlidersHorizontal;
+  const Tool = current ? pageIcons[current[0]] : Sliders;
   return (
     <header className="topbar" data-tauri-drag-region={macTitlebar ? "deep" : undefined}>
       <div className="topbar-row mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-5 lg:gap-6 lg:px-10">
